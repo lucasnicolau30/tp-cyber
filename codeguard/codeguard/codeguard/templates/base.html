@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}CodeGuard{% endblock %}</title>
+<style>
+:root{
+  --bg:#f5f6f8;--card:#fff;--ink:#16181d;--muted:#5b6170;--line:#e3e6eb;--brand:#1f4fd1;
+  --crit:#9b1c1c;--crit-bg:#fde8e8;--high:#c2410c;--high-bg:#ffedd5;
+  --med:#a16207;--med-bg:#fef9c3;--low:#0e7490;--low-bg:#cffafe;--ok:#15803d;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:#0f172a;color:#fff}
+.bar{max-width:1080px;margin:auto;padding:14px 20px;display:flex;align-items:center;gap:24px}
+.logo{font-weight:700;font-size:18px;letter-spacing:.2px;color:#fff;text-decoration:none}
+.logo span{color:#7aa2ff}
+nav a{color:#cbd5e1;text-decoration:none;margin-right:16px;font-size:14px}
+nav a:hover{color:#fff}
+main{max-width:1080px;margin:auto;padding:28px 20px 60px}
+h1{font-size:24px;margin:0 0 6px}
+h2{font-size:18px;margin:28px 0 12px}
+.lead{color:var(--muted);margin:0 0 22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px;margin-bottom:16px}
+label{font-weight:600;font-size:14px;display:block;margin-bottom:6px}
+textarea{width:100%;min-height:280px;font:13px/1.5 var(--mono);padding:12px;border:1px solid var(--line);border-radius:8px;resize:vertical}
+select,input[type=file]{font:inherit;padding:6px;border:1px solid var(--line);border-radius:6px;background:#fff}
+.row{display:flex;gap:16px;flex-wrap:wrap;align-items:end}
+.btn{background:var(--brand);color:#fff;border:0;border-radius:8px;padding:10px 18px;font:600 14px system-ui;cursor:pointer;text-decoration:none;display:inline-block}
+.btn.ghost{background:#fff;color:var(--brand);border:1px solid var(--brand)}
+.or{color:var(--muted);text-align:center;margin:6px 0 14px;font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:8px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+.stat b{display:block;font-size:26px;line-height:1.1}
+.stat small{color:var(--muted)}
+.sev{display:inline-block;font:700 11px system-ui;text-transform:uppercase;letter-spacing:.4px;padding:3px 8px;border-radius:999px}
+.sev.CRITICAL{background:var(--crit-bg);color:var(--crit)}.sev.HIGH{background:var(--high-bg);color:var(--high)}
+.sev.MEDIUM{background:var(--med-bg);color:var(--med)}.sev.LOW{background:var(--low-bg);color:var(--low)}
+.stat.CRITICAL b{color:var(--crit)}.stat.HIGH b{color:var(--high)}.stat.MEDIUM b{color:var(--med)}.stat.LOW b{color:var(--low)}
+.finding{border-left:4px solid var(--line)}
+.finding.CRITICAL{border-left-color:var(--crit)}.finding.HIGH{border-left-color:var(--high)}
+.finding.MEDIUM{border-left-color:var(--med)}.finding.LOW{border-left-color:var(--low)}
+.fhead{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.fhead h3{font-size:16px;margin:0}
+.meta{color:var(--muted);font-size:13px;margin:4px 0 12px}
+.meta code{font-size:12px}
+pre{margin:0;background:#0f172a;color:#e2e8f0;border-radius:8px;padding:10px 0;overflow-x:auto;font:12.5px/1.55 var(--mono)}
+pre .ln{display:block;padding:0 14px;white-space:pre}
+pre .ln i{font-style:normal;color:#64748b;display:inline-block;width:42px;user-select:none}
+pre .hl{background:rgba(248,113,113,.18);box-shadow:inset 3px 0 #f87171}
+.fix{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:12px;margin-top:12px}
+.fix pre{background:#14532d;color:#dcfce7;margin-top:8px;padding:10px 14px;white-space:pre}
+.tags{margin-top:10px}.tag{font-size:12px;background:#eef2ff;color:#3730a3;border-radius:6px;padding:2px 8px;margin-right:6px}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;font-size:14px}
+th{background:#f8fafc;font-size:12px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted)}
+.empty{text-align:center;padding:40px;color:var(--ok);font-weight:600}
+.warn{background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:10px 14px;color:#92400e;font-size:14px;margin-bottom:16px}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 16px}
+.filters button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;font:600 13px system-ui;cursor:pointer}
+.filters button.on{background:#0f172a;color:#fff;border-color:#0f172a}
+footer{color:var(--muted);font-size:12px;text-align:center;padding:20px}
+details summary{cursor:pointer;color:var(--brand);font-size:14px}
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <a class="logo" href="{{ '#' if standalone else '/' }}">Code<span>Guard</span></a>
+  {% if not standalone %}<nav><a href="/">Nova análise</a><a href="/rules">Regras</a></nav>{% endif %}
+</div></header>
+<main>{% block content %}{% endblock %}</main>
+<footer>CodeGuard {{ version }} — ferramenta de apoio à revisão inicial. Achados são indícios e devem ser confirmados por revisão humana.</footer>
+</body>
+</html>

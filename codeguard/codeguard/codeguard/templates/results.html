@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Relatório CodeGuard{% endblock %}
+{% block content %}
+<h1>Relatório de revisão de segurança</h1>
+<p class="lead">
+  {% if source %}Origem: <code>{{ source }}</code> · {% endif %}
+  {{ result.files_scanned }} arquivo(s) analisado(s) · {{ rules_count }} regras · {{ generated_at }}
+</p>
+
+{% for e in result.errors %}<div class="warn">{{ e }}</div>{% endfor %}
+
+<div class="stats">
+  <div class="stat"><b>{{ result.findings|length }}</b><small>achados</small></div>
+  {% for sev, n in result.by_severity.items() %}
+  <div class="stat {{ sev }}"><b>{{ n }}</b><small>{{ severity_label[sev] }}</small></div>
+  {% endfor %}
+  <div class="stat"><b>{{ result.risk_score }}</b><small>pontuação de risco</small></div>
+</div>
+
+{% if result.findings %}
+<h2>Distribuição por categoria OWASP Top 10</h2>
+<table>
+  <tr><th>Categoria</th><th style="width:90px">Achados</th></tr>
+  {% for cat, n in result.by_owasp.items() %}<tr><td>{{ cat }}</td><td>{{ n }}</td></tr>{% endfor %}
+</table>
+
+<h2>Achados</h2>
+<div class="filters" id="filters">
+  <button class="on" data-sev="ALL">Todos</button>
+  {% for sev, n in result.by_severity.items() if n %}<button data-sev="{{ sev }}">{{ severity_label[sev] }} ({{ n }})</button>{% endfor %}
+</div>
+
+{% for f in result.findings %}
+<div class="card finding {{ f.severity }}" data-sev="{{ f.severity }}">
+  <div class="fhead">
+    <span class="sev {{ f.severity }}">{{ f.severity_label }}</span>
+    <h3>{{ f.rule_id }} · {{ f.title }}</h3>
+  </div>
+  <div class="meta">
+    <code>{{ f.file }}:{{ f.line }}</code> · {{ f.owasp }} · {{ f.cwe }} · confiança {{ {'HIGH':'alta','MEDIUM':'média','LOW':'baixa'}[f.confidence] }}
+  </div>
+  <pre>{% for n, text, hl in f.context %}<span class="ln{{ ' hl' if hl }}"><i>{{ n }}</i>{{ text }}</span>{% endfor %}</pre>
+  <p><strong>Problema:</strong> {{ f.description }}</p>
+  <div class="fix">
+    <strong>Recomendação:</strong> {{ f.recommendation }}
+    <pre>{{ f.fix_example }}</pre>
+  </div>
+  <div class="tags">{% for d in f.disciplines %}<span class="tag">{{ disciplines[d] }}</span>{% endfor %}</div>
+</div>
+{% endfor %}
+<script{% if csp_nonce %} nonce="{{ csp_nonce }}"{% endif %}>
+document.getElementById('filters').addEventListener('click', function (e) {
+  var sev = e.target.dataset.sev; if (!sev) return;
+  this.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b === e.target); });
+  document.querySelectorAll('.finding').forEach(function (c) {
+    c.style.display = (sev === 'ALL' || c.dataset.sev === sev) ? '' : 'none';
+  });
+});
+</script>
+{% else %}
+<div class="card empty">Nenhum padrão inseguro encontrado pelas regras atuais.</div>
+{% endif %}
+
+{% if not standalone %}<p><a class="btn ghost" href="/">Nova análise</a></p>{% endif %}
+{% endblock %}

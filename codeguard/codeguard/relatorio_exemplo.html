@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relatório CodeGuard</title>
+<style>
+:root{
+  --bg:#f5f6f8;--card:#fff;--ink:#16181d;--muted:#5b6170;--line:#e3e6eb;--brand:#1f4fd1;
+  --crit:#9b1c1c;--crit-bg:#fde8e8;--high:#c2410c;--high-bg:#ffedd5;
+  --med:#a16207;--med-bg:#fef9c3;--low:#0e7490;--low-bg:#cffafe;--ok:#15803d;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:#0f172a;color:#fff}
+.bar{max-width:1080px;margin:auto;padding:14px 20px;display:flex;align-items:center;gap:24px}
+.logo{font-weight:700;font-size:18px;letter-spacing:.2px;color:#fff;text-decoration:none}
+.logo span{color:#7aa2ff}
+nav a{color:#cbd5e1;text-decoration:none;margin-right:16px;font-size:14px}
+nav a:hover{color:#fff}
+main{max-width:1080px;margin:auto;padding:28px 20px 60px}
+h1{font-size:24px;margin:0 0 6px}
+h2{font-size:18px;margin:28px 0 12px}
+.lead{color:var(--muted);margin:0 0 22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px;margin-bottom:16px}
+label{font-weight:600;font-size:14px;display:block;margin-bottom:6px}
+textarea{width:100%;min-height:280px;font:13px/1.5 var(--mono);padding:12px;border:1px solid var(--line);border-radius:8px;resize:vertical}
+select,input[type=file]{font:inherit;padding:6px;border:1px solid var(--line);border-radius:6px;background:#fff}
+.row{display:flex;gap:16px;flex-wrap:wrap;align-items:end}
+.btn{background:var(--brand);color:#fff;border:0;border-radius:8px;padding:10px 18px;font:600 14px system-ui;cursor:pointer;text-decoration:none;display:inline-block}
+.btn.ghost{background:#fff;color:var(--brand);border:1px solid var(--brand)}
+.or{color:var(--muted);text-align:center;margin:6px 0 14px;font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:8px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+.stat b{display:block;font-size:26px;line-height:1.1}
+.stat small{color:var(--muted)}
+.sev{display:inline-block;font:700 11px system-ui;text-transform:uppercase;letter-spacing:.4px;padding:3px 8px;border-radius:999px}
+.sev.CRITICAL{background:var(--crit-bg);color:var(--crit)}.sev.HIGH{background:var(--high-bg);color:var(--high)}
+.sev.MEDIUM{background:var(--med-bg);color:var(--med)}.sev.LOW{background:var(--low-bg);color:var(--low)}
+.stat.CRITICAL b{color:var(--crit)}.stat.HIGH b{color:var(--high)}.stat.MEDIUM b{color:var(--med)}.stat.LOW b{color:var(--low)}
+.finding{border-left:4px solid var(--line)}
+.finding.CRITICAL{border-left-color:var(--crit)}.finding.HIGH{border-left-color:var(--high)}
+.finding.MEDIUM{border-left-color:var(--med)}.finding.LOW{border-left-color:var(--low)}
+.fhead{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.fhead h3{font-size:16px;margin:0}
+.meta{color:var(--muted);font-size:13px;margin:4px 0 12px}
+.meta code{font-size:12px}
+pre{margin:0;background:#0f172a;color:#e2e8f0;border-radius:8px;padding:10px 0;overflow-x:auto;font:12.5px/1.55 var(--mono)}
+pre .ln{display:block;padding:0 14px;white-space:pre}
+pre .ln i{font-style:normal;color:#64748b;display:inline-block;width:42px;user-select:none}
+pre .hl{background:rgba(248,113,113,.18);box-shadow:inset 3px 0 #f87171}
+.fix{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:12px;margin-top:12px}
+.fix pre{background:#14532d;color:#dcfce7;margin-top:8px;padding:10px 14px;white-space:pre}
+.tags{margin-top:10px}.tag{font-size:12px;background:#eef2ff;color:#3730a3;border-radius:6px;padding:2px 8px;margin-right:6px}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;font-size:14px}
+th{background:#f8fafc;font-size:12px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted)}
+.empty{text-align:center;padding:40px;color:var(--ok);font-weight:600}
+.warn{background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:10px 14px;color:#92400e;font-size:14px;margin-bottom:16px}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 16px}
+.filters button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;font:600 13px system-ui;cursor:pointer}
+.filters button.on{background:#0f172a;color:#fff;border-color:#0f172a}
+footer{color:var(--muted);font-size:12px;text-align:center;padding:20px}
+details summary{cursor:pointer;color:var(--brand);font-size:14px}
+</style>
+</head>
+<body>
+<header><div class="bar">
+  <a class="logo" href="#">Code<span>Guard</span></a>
+  
+</div></header>
+<main>
+<h1>Relatório de revisão de segurança</h1>
+<p class="lead">
+  Origem: <code>samples</code> · 
+  5 arquivo(s) analisado(s) · 25 regras · 16/11/2026 13:25
+</p>
+
+
+
+<div class="stats">
+  <div class="stat"><b>57</b><small>achados</small></div>
+  
+  <div class="stat CRITICAL"><b>7</b><small>Crítica</small></div>
+  
+  <div class="stat HIGH"><b>26</b><small>Alta</small></div>
+  
+  <div class="stat MEDIUM"><b>18</b><small>Média</small></div>
+  
+  <div class="stat LOW"><b>6</b><small>Baixa</small></div>
+  
+  <div class="stat"><b>330</b><small>pontuação de risco</small></div>
+</div>
+
+
+<h2>Distribuição por categoria OWASP Top 10</h2>
+<table>
+  <tr><th>Categoria</th><th style="width:90px">Achados</th></tr>
+  <tr><td>A05:2021 – Configuração Incorreta de Segurança</td><td>12</td></tr><tr><td>A03:2021 – Injeção</td><td>11</td></tr><tr><td>A07:2021 – Falhas de Identificação e Autenticação</td><td>11</td></tr><tr><td>A02:2021 – Falhas Criptográficas</td><td>9</td></tr><tr><td>A01:2021 – Quebra de Controle de Acesso</td><td>6</td></tr><tr><td>A08:2021 – Falhas de Integridade de Software e Dados</td><td>4</td></tr><tr><td>A09:2021 – Falhas de Registro e Monitoramento</td><td>2</td></tr><tr><td>A10:2021 – Server-Side Request Forgery (SSRF)</td><td>2</td></tr>
+</table>
+
+<h2>Achados</h2>
+<div class="filters" id="filters">
+  <button class="on" data-sev="ALL">Todos</button>
+  <button data-sev="CRITICAL">Crítica (7)</button><button data-sev="HIGH">Alta (26)</button><button data-sev="MEDIUM">Média (18)</button><button data-sev="LOW">Baixa (6)</button>
+</div>
+
+
+<div class="card finding HIGH" data-sev="HIGH">
+  <div class="fhead">
+    <span class="sev HIGH">Alta</span>
+    <h3>CG009 · Renderização insegura de HTML (XSS)</h3>
+  </div>
+  <div class="meta">
+    <code>samples/comentarios.html:6</code> · A03:2021 – Injeção · CWE-79 · confiança média
+  </div>
+  <pre><span class="ln"><i>4</i>&lt;body&gt;</span><span class="ln"><i>5</i>  &lt;div id=&#34;lista&#34;&gt;&lt;/div&gt;</span><span class="ln hl"><i>6</i>  &lt;p&gt;Bio: {{ usuario.bio | safe }}&lt;/p&gt;</span><span class="ln"><i>7</i>  &lt;script&gt;</span><span class="ln"><i>8</i>    const params = new URLSearchParams(location.search);</span></pre>
+  <p><strong>Problema:</strong> Conteúdo é inserido no HTML sem escape (innerHTML, document.write, |safe, Markup, dangerouslySetInnerHTML, v-html etc.). Dados do usuário podem injetar scripts no navegador da vítima.</p>
+  <div class="fix">
+    <strong>Recomendação:</strong> Use APIs que tratam o conteúdo como texto (textContent, interpolação padrão do template com autoescape). Se HTML for realmente necessário, sanitize com uma biblioteca (DOMPurify, bleach).
+    <pre>elemento.textContent = comentario;  // em vez de innerHTML</pre>
+  </div>
+  <div class="tags"><span class="tag">Segurança de Aplicações Web e Móveis</span><span class="tag">Projeto e Desenvolvimento de Código Seguro</span></div>
+</div>
+
+<div class="card finding HIGH" data-sev="HIGH">
+  <div class="fhead">
+    <span class="sev HIGH">Alta</span>
+    <h3>CG009 · Renderização insegura de HTML (XSS)</h3>
+  </div>
+  <div class="meta">
+    <code>samples/comentarios.html:10</code> · A03:2021 – Injeção · CWE-79 · confiança média
+  </div>
+  <pre><span class="ln"><i>8</i>    const params = new URLSearchParams(location.search);</span><span class="ln"><i>9</i>    const busca = params.get(&#39;q&#39;);</span><span class="ln hl"><i>10</i>    document.write(&#39;&lt;h2&gt;Resultados para &#39; + busca + &#39;&lt;/h2&gt;&#39;);</span><span class="ln"><i>11</i>    fetch(&#39;/api/comentarios&#39;).then(r =&gt; r.json()).then(itens =&gt; {</span><span class="ln"><i>12</i>      const lista = document.getElementById(&#39;lista&#39;);</span></pre>
+  <p><strong>Problema:</strong> Conteúdo é inserido no HTML sem escape (innerHTML, document.write, |safe, Markup, dangerouslySetInnerHTML, v-html etc.). Dados do usuário podem injetar scripts no navegador da vítima.</p>
+  <div class="fix">
+    <strong>Recomendação:</strong> Use APIs que tratam o conteúdo como texto (textContent, interpolação padrão do template com autoescape). Se HTML for realmente necessário, sanitize com uma biblioteca (DOMPurify, bleach).
+    <pre>elemento.textContent = comentario;  // em vez de innerHTML</pre>
+  </div>
+  <div class="tags"><span class="tag">Segurança de Aplicações Web e Móveis</span><span class="tag">Projeto e Desenvolvimento de Código Seguro</span></div>
+</div>
+
+<div class="card finding HIGH" data-sev="HIGH">
+  <div class="fhead">
+    <span class="sev HIGH">Alta</span>
+    <h3>CG009 · Renderização insegura de HTML (XSS)</h3>
+  </div>
+  <div class="meta">
+    <code>samples/comentarios.html:14</code> · A03:2021 – Injeção · CWE-79 · confiança média
+  </div>
+  <pre><span class="ln"><i>12</i>      const lista = document.getElementById(&#39;lista&#39;);</span><span class="ln"><i>13</i>      lista.innerHTML = &#34;&#34;;</span><span class="ln hl"><i>14</i>      itens.forEach(c =&gt; { lista.innerHTML += &#39;&lt;p&gt;&#39; + c.texto + &#39;&lt;/p&gt;&#39;; });</span><span class="ln"><i>15</i>    });</span><span class="ln"><i>16</i>    const socket = new WebSocket(&#39;ws://chat.exemplo.com.br/sala&#39;);</span></pre>
+  <p><strong>Problema:</strong> Conteúdo é inserido no HTML sem escape (innerHTML, document.write, |safe, Markup, dangerouslySetInnerHTML, v-html etc.). Dados do usuário podem injetar scripts no navegador da vítima.</p>
+  <div class="fix">
+    <strong>Recomendação:</strong> Use APIs que tratam o conteúdo como texto (textContent, interpolação padrão do template com autoescape). Se HTML for realmente necessário, sanitize com uma biblioteca (DOMPurify, bleach).
+    <pre>elemento.textContent = comentario;  // em vez de innerHTML</pre>
+  </div>
+  <div class="tags"><span class="tag">Segurança de Aplicações Web e Móveis</span><span class="tag">Projeto e Desenvolvimento de Código Seguro</span></div>
+</div>
+
+<div class="card finding LOW" data-sev="LOW">
+  <div class="fhead">
+    <span class="sev LOW">Baixa</span>
+    <h3>CG014 · Comunicação sem criptografia (HTTP/FTP/WS)</h3>
+  </div>
+  <div class="meta">
+    <code>samples/comentarios.html:16</code> · A02:2021 – Falhas Criptográficas · CWE-319 · confiança média
+  </div>
+  <pre><span class="ln"><i>14</i>      itens.forEach(c =&gt; { lista.innerHTML += &#39;&lt;p&gt;&#39; + c.texto + &#39;&lt;/p&gt;&#39;; });</span><span class="ln"><i>15</i>    });</span><span class="ln hl"><i>16</i>    const socket = new WebSocket(&#39;ws://chat.exemplo.com.br/sala&#39;);</span><span class="ln"><i>17</i>  &lt;/script&gt;</span><span class="ln"><i>18</i>&lt;/body&gt;</span></pre>
+  <p><strong>Problema:</strong> Uma URL usa protocolo em texto claro; dados e credenciais podem ser interceptados na rede.</p>
+  <div class="fix">
+    <strong>Recomendação:</strong> Use HTTPS/WSS/SFTP para qualquer endpoint fora da máquina local.
+    <pre>API_URL = &#34;https://api.exemplo.com&#34;</pre>
+  </div>
+  <div class="tags"><span class="tag">Segurança de Redes</span></div>
+</div>
+
+<div class="card finding HIGH" data-sev="HIGH">
+  <div class="fhead">
+    <span class="sev HIGH">Alta</span>
+    <h3>CG001 · Segredo ou credencial hardcoded</h3>
+  </div>
+  <div class="meta">
+    <code>samples/deploy.env:3</code> · A07:2021 – Falhas de Identificação e Autenticação · CWE-798 · confiança média
+  </div>
+  <pre><span class="ln"><i>1</i># Arquivo de configuração PROPOSITALMENTE INSEGURO (valores fictícios)</span><span class="ln"><i>2</i>DATABASE_URL=postgres://app@db:5432/loja</span><span class="ln hl"><i>3</i>SMTP_PASSWORD=&#34;Em**********24&#34;</span><span class="ln"><i>4</i>FLASK_DEBUG=1</span><span class="ln"><i>5</i>SSH_DEPLOY_KEY=&#34;-----BEGIN OPENSSH PRIVATE KEY----- b3BlbnNzaC1rZXktdjEAAAAA...(fictícia)&#34;</span></pre>
+  <p><strong>Problema:</strong> Uma senha, token, chave de API ou segredo aparece como literal no código-fonte. Qualquer pessoa com acesso ao repositório (ou ao histórico do Git) passa a conhecer a credencial.</p>
+  <div class="fix">
+    <strong>Recomendação:</strong> Remova o valor do código, carregue-o de variável de ambiente ou cofre de segredos (Vault, AWS Secrets Manager etc.) e revogue/rotacione a credencial exposta.
+    <pre>SECRET_KEY = os.environ[&#34;SECRET_KEY&#34;]</pre>
+  </div>
+  <div class="tags"><span class="tag">Projeto e Desenvolvimento de Código Seguro</span></div>
+</div>
+
+<div class="card finding MEDIUM" data-sev="MEDIUM">
+  <div class="fhead">
+    <span class="sev MEDIUM">Média</span>
+    <h3>CG010 · Modo debug habilitado</h3>
+  </div>
+  <div class="meta">
+    <code>samples/deploy.env:4</code> · A05:2021 – Configuração Incorreta de Segurança · CWE-489 · confiança alta
+  </div>
+  <pre><span class="ln"><i>2</i>DATABASE_URL=postgres://app@db:5432/loja</span><span class="ln"><i>3</i>SMTP_PASSWORD=&#34;EmailSenha2024&#34;</span><span class="ln hl"><i>4</i>FLASK_DEBUG=1</span><span class="ln"><i>5</i>SSH_DEPLOY_KEY=&#34;-----BEGIN OPENSSH PRIVATE KEY----- b3BlbnNzaC1rZXktdjEAAAAA...(fictícia)&#34;</span></pre>
+  <p><strong>Problema:</strong> O modo debug expõe stack traces, variáveis internas e, no Flask/Werkzeug, um console interativo que permite execução de código no servidor.</p>
+  <div class="fix">
+    <strong>Recomendação:</strong> Desative debug em produção e controle-o por variável de ambiente (ex.: FLASK_DEBUG apenas em dev).
+    <pre>app.run(debug=os.getenv(&#34;FLASK_DEBUG&#34;) == &#34;1&#34;)</pre>
+  </div>
+  <div class="tags"><span class="tag">Projeto e Desenvolvimento de Código Seguro</span><span class="tag">Segurança de Aplicações Web e Móveis</span></div>
+</div>
+
+<div class="card finding CRITICAL" data-sev="CRITICAL">
+  <div class="fhead">
+    <span class="sev CRITICAL">Crítica</span>
+    <h3>CG003 · Chave privada embutida no código</h3>
+  </div>
+  <div class="meta">
+    <code>samples/deploy.env:5</code> · A02:2021 – Falhas Criptográficas · CWE-321 · confiança alta
+  </div>
+  <pre><span class="ln"><i>3</i>SMTP_PASSWORD=&#34;EmailSenha2024&#34;</span><span class="ln"><i>4</i>FLASK_DEBUG=1</span><span class="ln hl"><i>5</i>SSH_DEPLOY_KEY=&#34;-----BEGIN OPENSSH PRIVATE KEY----- b3BlbnNzaC1rZXktdjEAAAAA...(fictícia)&#34;</span></pre>
+  <p><strong>Problema:</strong> Um bloco de chave privada (RSA/EC/OpenSSH) está dentro do código ou de um arquivo versionado.</p>
+  <div class="fix">
+    <strong>Recomendação:</strong> Remova a chave do repositório, gere um novo par e carregue a chave de arquivo protegido ou cofre.
+    <pre>with open(os.environ[&#34;PRIVATE_KEY_PATH&#34;], &#34;rb&#34;) as f: key = f.read()</pre>
+  </div>
+  <div class="tags"><span class="tag">Projeto e Desenvolvimento de Código Seguro</span><span class="tag">Segurança de Redes</span></div>
+</div>
+
+<div class="card finding HIGH" data-sev="HIGH">
+  <div class="fhead">
+    <span class="sev HIGH">Alta</span>
+    <h3>CG001 · Segredo ou credencial hardcoded</h3>
+  </div>
+  <div class="meta">
+    <code>samples/vulnerable_app.py:17</code> · A07:2021 – Falhas de Identificação e Autenticação · CWE-798 · confiança média
+  </div>
+  <pre><span class="ln"><i>15</i></span><span class="ln"><i>16</i>app = Flask(__name__)</span><span class="ln hl"><i>17</i>app.secret_key = &#34;fl*****************24&#34;</span><span class="ln"><i>18</i>AWS_ACCESS_KEY_ID = &#34;AKIAIOSFODNN7EXAMPLE&#34;</span><span class="ln"><i>19</i>DB_PASSWORD = &#34;admin@123&#34;</span></pre>
+  <p><strong>Problema:</strong> Uma senha, token, chave de API ou segredo aparece como literal no código-fonte. Qualquer pessoa com acesso ao repositório (ou ao histórico do Git) passa a conhecer a credencial.</p>
+  <div class="fix">
+    <strong>Recomendação:</strong> Remova o valor do código, carregue-o de variável de ambiente ou cofre de segredos (Vault, AWS Secrets Manager etc.) e revogue/rotacione a credencial exposta.
+    <pre>SECRET_KEY = os.environ[&#34;SECRET_KEY&#34;]</pre>
+  </div>
+  <div class="tags"><span class="tag">Projeto e Desenvolvimento de Código Seguro</span></div>
+</div>
+
+<div class="card finding CRITICAL" data-sev="CRITICAL">
+  <div class="fhead">
+    <span class="sev CRITICAL">Crítica</span>
+    <h3>CG002 · Chave de serviço em nuvem/API exposta</h3>
+  </div>
+  <div class="meta">
+    <code>samples/vulnerable_app.py:18</code> · A07:2021 – Falhas de Identificação e Autenticação · CWE-798 · confiança alta
+  </div>
+  <pre><span class="ln"><i>16</i>app = Flask(__name__)</span><span class="ln"><i>17</i>app.secret_key = &#34;flask-dev-secret-2024&#34;</span><span class="ln hl"><i>18</i>AWS_ACCESS_KEY_ID = &#34;AK****************LE&#34;</span><span class="ln"><i>19</i>DB_PASSWORD = &#34;admin@123&#34;</span><span class="ln"><i>20</i>API_URL = &#34;http://api.parceiro.com.br/v1&#34;</span></pre>
+  <p><strong>Problema:</strong> Foi encontrado um identificador com formato de chave real (AWS, GitHub, Slack, Stripe, Google). Chaves desse tipo são varridas automaticamente por bots em repositórios públicos.</p>
+  <div class="fix">
+    <strong>Recomendação:</strong> Revogue a chave imediatamente no provedor, gere uma nova e armazene-a fora do código.
+    <pre>aws_key = os.environ[&#34;AWS_ACCESS_KEY_ID&#34;]</pre>
+  </div>
+  <div class="tags"><span class="tag">Projeto e Desenvolvimento de Código Seguro</span></div>
+</div>
+
+<div class="card finding HIGH" data-sev="HIGH">
+  <div class="fhead">
+    <span class="sev HIGH">Alta</span>
+    <h3>CG001 · Segredo ou credencial hardcoded</h3>
+  </div>
+  <div class="meta">
+    <code>samples/vulnerable_app.py:19</code> · A07:2021 – Falhas de Identificação e Autenticação · CWE-798 · confiança média
+  </div>
+  <pre><span class="ln"><i>17</i>app.secret_key = &#34;flask-dev-secret-2024&#34;</span><span class="ln"><i>18</i>AWS_ACCESS_KEY_ID = &#34;AKIAIOSFODNN7EXAMPLE&#34;</span><span class="ln hl"><i>19</i>DB_PASSWORD = &#34;ad*****23&#34;</span><span class="ln"><i>20</i>API_URL = &#34;http://api.parceiro.com.br/v1&#34;</span><span class="ln"><i>21</i>CORS(app)</span></pre>
+  <p><strong>Problema:</strong> Uma senha, token, chave de API ou segredo aparece como literal no código-fonte. Qualquer pessoa com acesso ao repositório (ou ao histórico do Git) passa a conhecer a credencial.</p>
+  <div class="fix">
+    <strong>Recomendação:</strong> Remova o valor do código, carregue-o de variável de ambiente ou cofre de segredos (Vault, AWS Secrets Manager etc.) e revogue/rotacione a credencial exposta.
+    <pre>SECRET_KEY = os.environ[&#34;SECRET_KEY&#34;]</pre>
+  </div>
+  <div class="tags"><span class="tag">Projeto e Desenvolvimento de Código Seguro</span></div>
+</div>
+
+<div class="card finding LOW" data-sev="LOW">
+  <div class="fhead">
+    <span class="sev LOW">Baixa</span>
+    <h3>CG014 · Comunicação sem criptografia (HTTP/FTP/WS)</h3>
+  </div>
+  <div class="meta">
+    <code>samples/vulnerable_app.py:20</code> · A02:2021 – Falhas Criptográficas · CWE-319 · confiança média
+  </div>
+  <pre><span class="ln"><i>18</i>AWS_ACCESS_KEY_ID = &#34;AKIAIOSFODNN7EXAMPLE&#34;</span><span class="ln"><i>19</i>DB_PASSWORD = &#34;admin@123&#34;</span><span class="ln hl"><i>20</i>API_URL = &#34;http://api.parceiro.com.br/v1&#34;</span><span class="ln"><i>21</i>CORS(app)</span><span class="ln"><i>22</i>app.config[&#34;SESSION_COOKIE_SECURE&#34;] = False</span></pre>
+  <p><strong>Problema:</strong> Uma URL usa protocolo em texto claro; dados e credenciais podem ser interceptados na rede.</p>
+  <div class="fix">
+    <strong>Recomendação:</strong> Use HTTPS/WSS/SFTP para qualquer endpoint fora da máquina local.
+    <pre>API_URL = &#34;https://api.exemplo.com&#34;</pre>
+  </div>
+  <div class="tags"><span class="tag">Segurança de Redes</span></div>
+</div>
+
+<div class="card finding MEDIUM" data-sev="MEDIUM">
+  <div class="fhead">
+    <span class="sev MEDIUM">Média</span>
+    <h3>CG016 · CORS permissivo (qualquer origem)</h3>
+  </div>
+  <div class="meta">
+    <code>samples/vulnerable_app.py:21</code> · A05:2021 – Configuração Incorreta de Segurança · CWE-942 · confiança média
+  </div>
+  <pre><span class="ln"><i>19</i>DB_PASSWORD = &#34;admin@123&#34;</span><span class="ln"><i>20</i>API_URL = &#34;http://api.parceiro.com.br/v1&#34;</span><span class="ln hl"><i>21</i>CORS(app)</span><span class="ln"><i>22</i>app.config[&#34;SESSION_COOKIE_SECURE&#34;] = False</span><span class="ln"><i>23</i>SESSION_COOKIE_HTTPONLY = False</span></pre>
+  <p><strong>Problema:</strong> A política de CORS aceita qualquer origem, permitindo que sites de terceiros leiam respostas da API.</p>
+  <div class="fix">
+    <strong>Recomendação:</strong> Restrinja a uma lista explícita de origens confiáveis e evite combinar &#39;*&#39; com credenciais.
+    <pre>CORS(app, origins=[&#34;https://app.exemplo.com&#34;])</pre>
+  </div>
+  <div class="tags"><span class="tag">Segurança de Aplicações Web e Móveis</span></div>
+</div>
+
+<div class="card finding MEDIUM" data-sev="MEDIUM">
+  <div class="fhead">
+    <span class="sev MEDIUM">Média</span>
+    <h3>CG017 · Cookie/sessão sem flags de segurança ou CSRF desativado</h3>
+  </div>
+  <div class="meta">
+    <code>samples/vulnerable_app.py:22</code> · A05:2021 – Configuração Incorreta de Segurança · CWE-614 · confiança média
+  </div>
+  <pre><span class="ln"><i>20</i>API_URL = &#34;http://api.parceiro.com.br/v1&#34;</span><span class="ln"><i>21</i>CORS(app)</span><span class="ln hl"><i>22</i>app.config[&#34;SESSION_COOKIE_SECURE&#34;] = False</span><span class="ln"><i>23</i>SESSION_COOKIE_HTTPONLY = False</span><span class="ln"><i>24</i></span></pre>
+  <p><strong>Problema:</strong> Cookies sem Secure/HttpOnly podem ser roubados por XSS ou trafegar sem criptografia; desativar CSRF permite que outro site dispare ações em nome do usuário.</p>
+  <div class="fix">
+    <strong>Recomendação:</strong> Defina Secure, HttpOnly e SameSite nos cookies de sessão e mantenha a proteção CSRF ativa.
+    <pre>resp.set_cookie(&#34;sid&#34;, sid, secure=True, httponly=True, samesite=&#34;Lax&#34;)</pre>
+  </div>
+  <div class="tags"><span class="tag">Segurança de Aplicações Web e Móveis</span><span class="tag">Projeto e Desenvolvimento de Código Seguro</span></div>
+</div>
+
+<div class="card finding MEDIUM" data-sev="MEDIUM">
+  <div class="fhead">
+    <span class="sev MEDIUM">Média</span>
+    <h3>CG017 · Cookie/sessão sem flags de segurança ou CSRF desativado</h3>
+  </div>
+  <div class="meta">
+    <code>samples/vulnerable_app.py:23</code> · A05:2021 – Configuração Incorreta de Segurança · CWE-614 · confiança média
+  </div>
+  <pre><span class="ln"><i>21</i>CORS(app)</span><span class="ln"><i>22</i>app.config[&#34;SESSION_COOKIE_SECURE&#34;] = False</span><span class="ln hl"><i>23</i>SESSION_COOKIE_HTTPONLY = False</span><span class="ln"><i>24</i></span><span class="ln"><i>25</i></span></pre>
+  <p><strong>Problema:</strong> Cookies sem Secure/HttpOnly podem ser roubados por XSS ou trafegar sem criptografia; desativar CSRF permite que outro site dispare ações em nome do usuário.</p>
+  <div class="fix">
+    <strong>Recomendação:</strong> Defina Secure, HttpOnly e SameSite nos cookies de sessão e mantenha a proteção CSRF ativa.
+    <pre>resp.set_cookie(&#34;sid&#34;, sid, secure=True, httponly=True, samesite=&#34;Lax&#34;)</pre>
+  </div>
+  <div class="tags"><span class="tag">Segurança de Aplicações Web e Móveis</span><span class="tag">Projeto e Desenvolvimento de Código Seguro</span></div>
+</div>
+
+<div class="card finding MEDIUM" data-sev="MEDIUM">
+  <div class="fhead">
+    <span class="sev MEDIUM">Média</span>
+    <h3>CG022 · Dado sensível registrado em log ou saída</h3>
+  </div>
+  <div class="meta">
+    <code>samples/vulnerable_app.py:34</code> · A09:2021 – Falhas de Registro e Monitoramento · CWE-532 · confiança média
+  </div>
+  <pre><span class="ln"><i>32</i>    nome = request.form[&#34;nome&#34;]</span><span class="ln"><i>33</i>    senha = request.form[&#34;senha&#34;]</span><span class="ln hl"><i>34</i>    print(&#34;tentativa de login&#34;, nome, &#34;senha:&#34;, senha)</span><span class="ln"><i>35</i>    user = db().execute(f&#34;SELECT * FROM usuarios WHERE nome = &#39;{nome}&#39;&#34;).fetchone()</span><span class="ln"><i>36</i>    if user and user[2] == senha:</span></pre>
+  <p><strong>Problema:</strong> Senhas, tokens ou dados pessoais aparecem em print/console.log/logger. Logs costumam ser menos protegidos e amplamente acessados.</p>
+  <div class="fix">
+    <strong>Recomendação:</strong> Não registre segredos; mascare dados pessoais (ex.: ***.123.456-**) e registre apenas identificadores.
+    <pre>logger.info(&#34;Login bem-sucedido para user_id=%s&#34;, user.id)</pre>
+  </div>
+  <div class="tags"><span class="tag">Projeto e Desenvolvimento de Código Seguro</span></div>
+</div>
+
+<div class="card finding HIGH" data-sev="HIGH">
+  <div class="fhead">
+    <span class="sev HIGH">Alta</span>
+    <h3>CG005 · Senha tratada em texto puro</h3>
+  </div>
+  <div class="meta">
+    <code>samples/vulnerable_app.py:36</code> · A07:2021 – Falhas de Identificação e Autenticação · CWE-256 · confiança média
+  </div>
+  <pre><span class="ln"><i>34</i>    print(&#34;tentativa de login&#34;, nome, &#34;senha:&#34;, senha)</span><span class="ln"><i>35</i>    user = db().execute(f&#34;SELECT * FROM usuarios WHERE nome = &#39;{nome}&#39;&#34;).fetchone()</span><span class="ln hl"><i>36</i>    if user and user[2] == senha:</span><span class="ln"><i>37</i>        token = str(random.randint(100000, 999999))</span><span class="ln"><i>38</i>        resp = redirect(request.args.get(&#34;next&#34;))</span></pre>
+  <p><strong>Problema:</strong> A senha é comparada diretamente (==) ou gravada no modelo sem hash. Isso indica armazenamento em texto puro e comparação não resistente a ataques de tempo.</p>
+  <div class="fix">
+    <strong>Recomendação:</strong> Armazene apenas o hash (bcrypt/Argon2) e verifique com a função própria da biblioteca (check_password_hash, bcrypt.compare, password_verify).
+    <pre>if check_password_hash(user.password_hash, form_password): ...</pre>
+  </div>
+  <div class="tags"><span class="tag">Projeto e Desenvolvimento de Código Seguro</span><span class="tag">Segurança de Aplicações Web e Móveis</span></div>
+</div>
+
+<div class="card finding MEDIUM" data-sev="MEDIUM">
+  <div class="fhead">
+    <span class="sev MEDIUM">Média</span>
+    <h3>CG018 · Gerador aleatório previsível em contexto de segurança</h3>
+  </div>
+  <div class="meta">
+    <code>samples/vulnerable_app.py:37</code> · A02:2021 – Falhas Criptográficas · CWE-338 · confiança média
+  </div>
+  <pre><span class="ln"><i>35</i>    user = db().execute(f&#34;SELECT * FROM usuarios WHERE nome = &#39;{nome}&#39;&#34;).fetchone()</span><span class="ln"><i>36</i>    if user and user[2] == senha:</span><span class="ln hl"><i>37</i>        token = str(random.randint(100000, 999999))</span><span class="ln"><i>38</i>        resp = redirect(request.args.get(&#34;next&#34;))</span><span class="ln"><i>39</i>        resp.set_cookie(&#34;session_token&#34;, token)</span></pre>
+  <p><strong>Problema:</strong> random/Math.random/rand não são criptograficamente seguros; tokens, senhas, OTPs ou IDs de sessão gerados com eles podem ser previstos.</p>
+  <div class="fix">
+    <strong>Recomendação:</strong> Use o módulo secrets (Python), crypto.randomBytes/randomUUID (Node) ou random_bytes (PHP).
+    <pre>token = secrets.token_urlsafe(32)</pre>
+  </div>
+  <div class="tags"><span class="tag">Projeto e Desenvolvimento de Código Seguro</span></div>
+</div>
+
+<div class="card finding MEDIUM" data-sev="MEDIUM">
+  <div class="fhead">
+    <span class="sev MEDIUM">Média</span>
+    <h3>CG024 · Redirecionamento aberto (Open Redirect)</h3>
+  </div>
+  <div class="meta">
+    <code>samples/vulnerable_app.py:38</code> · A01:2021 – Quebra de Controle de Acesso · CWE-601 · confiança média
+  </div>
+  <pre><span class="ln"><i>36</i>    if user and user[2] == senha:</span><span class="ln"><i>37</i>        token = str(random.randint(100000, 999999))</span><span class="ln hl"><i>38</i>        resp = redirect(request.args.get(&#34;next&#34;))</span><span class="ln"><i>39</i>        resp.set_cookie(&#34;session_token&#34;, token)</span><span class="ln"><i>40</i>        return resp</span></pre>
+  <p><strong>Problema:</strong> O destino do redirecionamento vem diretamente da requisição, permitindo enviar a vítima para um site malicioso a partir de um link legítimo (phishing).</p>
+  <div class="fix">
+    <strong>Recomendação:</strong> Redirecione apenas para caminhos relativos internos ou para uma allowlist de destinos.
+    <pre>destino = request.args.get(&#34;next&#34;, &#34;/&#34;)
+if not destino.startswith(&#34;/&#34;) or destino.startswith(&#34;//&#34;): destino = &#34;/&#34;</pre>
+  </div>
+  <div class="tags"><span class="tag">Segurança de Aplicações Web e Móveis</span></div>
+</div>
+
+<div class="card finding MEDIUM" data-sev="MEDIUM">
+  <div class="fhead">
+    <span class="sev MEDIUM">Média</span>
+    <h3>CG017 · Cookie/sessão sem flags de segurança ou CSRF desativado</h3>
+  </div>
+  <div class="meta">
+    <code>samples/vulnerable_app.py:39</code> · A05:2021 – Configuração Incorreta de Segurança · CWE-614 · confiança média
+  </div>
+  <pre><span class="ln"><i>37</i>        token = str(random.randint(100000, 999999))</span><span class="ln"><i>38</i>        resp = redirect(request.args.get(&#34;next&#34;))</span><span class="ln hl"><i>39</i>        resp.set_cookie(&#34;session_token&#34;, token)</span><span class="ln"><i>40</i>        return resp</span><span class="ln"><i>41</i>    return &#34;Usuário ou senha inválidos&#34;, 401</span></pre>
+  <p><strong>Problema:</strong> Cookies sem Secure/HttpOnly podem ser roubados por XSS ou trafegar sem criptografia; desativar CSRF permite que outro site dispare ações em nome do usuário.</p>
+  <div class="fix">
+    <strong>Recomendação:</strong> Defina Secure, HttpOnly e SameSite nos cookies de sessão e mantenha a proteção CSRF ativa.
+    <pre>resp.set_cookie(&#34;sid&#34;, sid, secure=True, httponly=True, samesite=&#34;Lax&#34;)</pre>
+  </div>
+  <div class="tags"><span class="tag">Segurança de Aplicações Web e Móveis</span><span class="tag">Projeto e Desenvolvimento de Código Seguro</span></div>
+</div>
+
+<div class="card finding MEDIUM" data-sev="MEDIUM">
+  <div class="fhead">
+    <span class="sev MEDIUM">Média</span>
+    <h3>CG021 · Atribuição em massa / entrada sem validação</h3>
+  </div>
+  <div class="meta">
+    <code>samples/vulnerable_app.py:47</code> · A08:2021 – Falhas de Integridade de Software e Dados · CWE-915 · confiança média
+  </div>
+  <pre><span class="ln"><i>45</i>def cadastro():</span><span class="ln"><i>46</i>    from models import User</span><span class="ln hl"><i>47</i>    user = User(**request.json)</span><span class="ln"><i>48</i>    user.password = request.json[&#34;password&#34;]</span><span class="ln"><i>49</i>    user.hash = hashlib.md5(user.password.encode()).hexdigest()</span></pre>
+  <p><strong>Problema:</strong> O corpo da requisição é repassado inteiro para um modelo ou objeto. O cliente pode enviar campos extras (ex.: is_admin=true, saldo) e alterá-los sem validação.</p>
+  <div class="fix">
+    <strong>Recomendação:</strong> Valide a entrada com um schema (Pydantic, Marshmallow, Joi, Zod) e copie apenas os campos permitidos.
+    <pre>dados = UserSchema().load(request.json)
+user = User(nome=dados[&#34;nome&#34;], email=dados[&#34;email&#34;])</pre>
+  </div>
+  <div class="tags"><span class="tag">Projeto e Desenvolvimento de Código Seguro</span><span class="tag">Segurança de Aplicações Web e Móveis</span></div>
+</div>
+
+<div class="card finding HIGH" data-sev="HIGH">
+  <div class="fhead">
+    <span class="sev HIGH">Alta</span>
+    <h3>CG005 · Senha tratada em texto puro</h3>
+  </div>
+  <div class="meta">
+    <code>samples/vulnerable_app.py:48</code> · A07:2021 – Falhas de Identificação e Autenticação · CWE-256 · confiança média
+  </div>
+  <pre><span class="ln"><i>46</i>    from models import User</span><span class="ln"><i>47</i>    user = User(**request.json)</span><span class="ln hl"><i>48</i>    user.password = request.json[&#34;password&#34;]</span><span class="ln"><i>49</i>    user.hash = hashlib.md5(user.password.encode()).hexdigest()</span><span class="ln"><i>50</i>    user.save()</span></pre>
+  <p><strong>Problema:</strong> A senha é comparada diretamente (==) ou gravada no modelo sem hash. Isso indica armazenamento em texto puro e comparação não resistente a ataques de tempo.</p>
+  <div class="fix">
+    <strong>Recomendação:</strong> Armazene apenas o hash (bcrypt/Argon2) e verifique com a função própria da biblioteca (check_password_hash, bcrypt.compare, password_verify).
+    <pre>if check_password_hash(user.password_hash, form_password): ...</pre>
+  </div>
+  <div class="tags"><span class="tag">Projeto e Desenvolvimento de Código Seguro</span><span class="tag">Segurança de Aplicações Web e Móveis</span></div>
+</div>
+
+<div class="card finding MEDIUM" data-sev="MEDIUM">
+  <div class="fhead">
+    <span class="sev MEDIUM">Média</span>
+    <h3>CG004 · Algoritmo de hash fraco (MD5/SHA-1)</h3>
+  </div>
+  <div class="meta">
+    <code>samples/vulnerable_app.py:49</code> · A02:2021 – Falhas Criptográficas · CWE-328 · confiança alta
+  </div>
+  <pre><span class="ln"><i>47</i>    user = User(**request.json)</span><span class="ln"><i>48</i>    user.password = request.json[&#34;password&#34;]</span><span class="ln hl"><i>49</i>    user.hash = hashlib.md5(user.password.encode()).hexdigest()</span><span class="ln"><i>50</i>    user.save()</span><span class="ln"><i>51</i>    return &#34;ok&#34;</span></pre>
+  <p><strong>Problema:</strong> MD5 e SHA-1 são rápidos e possuem colisões conhecidas. Para senhas, qualquer hash rápido (mesmo SHA-256 sem sal) é inadequado, pois permite ataques de força bruta e rainbow tables.</p>
+  <div class="fix">
+    <strong>Recomendação:</strong> Para senhas use bcrypt, scrypt ou Argon2 (ex.: werkzeug.security.generate_password_hash). Para integridade use SHA-256 ou superior.
+    <pre>from werkzeug.security import generate_password_hash
+hash = generate_password_hash(senha)</pre>
+  </div>
+  <div class="tags"><span class="tag">Projeto e Desenvolvimento de Código Seguro</span></div>
+</div>
+
+<div class="card finding HIGH" data-sev="HIGH">
+  <div class="fhead">
+    <span class="sev HIGH">Alta</span>
+    <h3>CG011 · Rota sensível sem proteção de autenticação/autorização</h3>
+  </div>
+  <div class="meta">
+    <code>samples/vulnerable_app.py:54</code> · A01:2021 – Quebra de Controle de Acesso · CWE-862 · confiança baixa
+  </div>
+  <pre><span class="ln"><i>52</i></span><span class="ln"><i>53</i></span><span class="ln hl"><i>54</i>@app.route(&#34;/admin/usuarios/delete/&lt;int:uid&gt;&#34;)</span><span class="ln"><i>55</i>def apagar_usuario(uid):</span><span class="ln"><i>56</i>    db().execute(&#34;DELETE FROM usuarios WHERE id = &#34; + str(uid))</span></pre>
+  <p><strong>Problema:</strong> Uma rota com nome sensível (admin, delete, users, config, upload...) não apresenta decorador, middleware ou verificação de usuário/permissão próxima à sua definição.</p>
+  <div class="fix">
+    <strong>Recomendação:</strong> Proteja a rota com autenticação (ex.: @login_required, middleware de JWT) e verifique a autorização no servidor (papel/permissão e posse do recurso).
+    <pre>@app.route(&#34;/admin/users&#34;)
+@login_required
+@roles_required(&#34;admin&#34;)
+def listar_usuarios(): ...</pre>
+  </div>
+  <div class="tags"><span class="tag">Projeto e Desenvolvimento de Código Seguro</span><span class="tag">Segurança de Aplicações Web e Móveis</span></div>
+</div>
+
+<div class="card finding CRITICAL" data-sev="CRITICAL">
+  <div class="fhead">
+    <span class="sev CRITICAL">Crítica</span>
+    <h3>CG006 · SQL montado com concatenação/interpolação (SQL Injection)</h3>
+  </div>
+  <div class="meta">
+    <code>samples/vulnerable_app.py:56</code> · A03:2021 – Injeção · CWE-89 · confiança alta
+  </div>
+  <pre><span class="ln"><i>54</i>@app.route(&#34;/admin/usuarios/delete/&lt;int:uid&gt;&#34;)</span><span class="ln"><i>55</i>def apagar_usuario(uid):</span><span class="ln hl"><i>56</i>    db().execute(&#34;DELETE FROM usuarios WHERE id = &#34; + str(uid))</span><span class="ln"><i>57</i>    return &#34;removido&#34;</span><span class="ln"><i>58</i></span></pre>
+  <p><strong>Problema:</strong> A consulta SQL é construída juntando strings com dados possivelmente controlados pelo usuário. Um atacante pode alterar a lógica da consulta (ex.: &#39; OR &#39;1&#39;=&#39;1).</p>
+  <div class="fix">
+    <strong>Recomendação:</strong> Use consultas parametrizadas (placeholders) ou um ORM; nunca concatene entrada na string SQL.
+    <pre>cursor.execute(&#34;SELECT * FROM users WHERE id = ?&#34;, (user_id,))</pre>
+  </div>
+  <div class="tags"><span class="tag">Projeto e Desenvolvimento de Código Seguro</span><span class="tag">Segurança de Aplicações Web e Móveis</span></div>
+</div>
+
+<div class="card finding HIGH" data-sev="HIGH">
+  <div class="fhead">
+    <span class="sev HIGH">Alta</span>
+    <h3>CG009 · Renderização insegura de HTML (XSS)</h3>
+  </div>
+  <div class="meta">
+    <code>samples/vulnerable_app.py:63</code> · A03:2021 – Injeção · CWE-79 · confiança média
+  </div>
+  <pre><span class="ln"><i>61</i>def perfil():</span><span class="ln"><i>62</i>    bio = request.args.get(&#34;bio&#34;, &#34;&#34;)</span><span class="ln hl"><i>63</i>    return render_template_string(&#34;&lt;h1&gt;Perfil&lt;/h1&gt;&lt;p&gt;&#34; + bio + &#34;&lt;/p&gt;&#34;)</span><span class="ln"><i>64</i></span><span class="ln"><i>65</i></span></pre>
+  <p><strong>Problema:</strong> Conteúdo é inserido no HTML sem escape (innerHTML, document.write, |safe, Markup, dangerouslySetInnerHTML, v-html etc.). Dados do usuário podem injetar scripts no navegador da vítima.</p>
+  <div class="fix">
+    <strong>Recomendação:</strong> Use APIs que tratam o conteúdo como texto (textContent, interpolação padrão do template com autoescape). Se HTML for realmente necessário, sanitize com uma biblioteca (DOMPurify, bleach).
+    <pre>elemento.textContent = comentario;  // em vez de innerHTML</pre>
+  </div>
+  <div class="tags"><span class="tag">Segurança de Aplicações Web e Móveis</span><span class="tag">Projeto e Desenvolvimento de Código Seguro</span></div>
+</div>
+
+<div class="card finding HIGH" data-sev="HIGH">
+  <div class="fhead">
+    <span class="sev HIGH">Alta</span>
+    <h3>CG020 · Acesso a arquivo com caminho vindo do usuário (Path Traversal)</h3>
+  </div>
+  <div class="meta">
+    <code>samples/vulnerable_app.py:68</code> · A01:2021 – Quebra de Controle de Acesso · CWE-22 · confiança média
+  </div>
+  <pre><span class="ln"><i>66</i>@app.route(&#34;/download&#34;)</span><span class="ln"><i>67</i>def download():</span><span class="ln hl"><i>68</i>    return send_file(&#34;arquivos/&#34; + request.args[&#34;arquivo&#34;])</span><span class="ln"><i>69</i></span><span class="ln"><i>70</i></span></pre>
+  <p><strong>Problema:</strong> Um caminho de arquivo é construído com entrada do usuário; sequências como ../ permitem ler ou sobrescrever arquivos fora do diretório esperado.</p>
+  <div class="fix">
+    <strong>Recomendação:</strong> Normalize o caminho e confirme que ele permanece dentro do diretório base (os.path.realpath + startswith), use secure_filename ou send_from_directory e uma allowlist de nomes.
+    <pre>return send_from_directory(UPLOAD_DIR, secure_filename(nome))</pre>
+  </div>
+  <div class="tags"><span class="tag">Segurança de Aplicações Web e Móveis</span><span class="tag">Projeto e Desenvolvimento de Código Seguro</span></div>
+</div>
+
+<div class="card finding CRITICAL" data-sev="CRITICAL">
+  <div class="fhead">
+    <span class="sev CRITICAL">Crítica</span>
+    <h3>CG007 · Execução de comando do sistema operacional (Command Injection)</h3>
+  </div>
+  <div class="meta">
+    <code>samples/vulnerable_app.py:74</code> · A03:2021 – Injeção · CWE-78 · confiança alta
+  </div>
+  <pre><span class="ln"><i>72</i>def ping():</span><span class="ln"><i>73</i>    host = request.args.get(&#34;host&#34;)</span><span class="ln hl"><i>74</i>    return os.popen(&#34;ping -c 1 &#34; + host).read()</span><span class="ln"><i>75</i></span><span class="ln"><i>76</i></span></pre>
+  <p><strong>Problema:</strong> Comandos de shell são executados com strings montadas dinamicamente ou com shell=True. Se parte do comando vier do usuário, ele poderá executar comandos arbitrários (ex.: ; rm -rf /).</p>
+  <div class="fix">
+    <strong>Recomendação:</strong> Evite o shell: use subprocess.run([...]) com lista de argumentos, valide a entrada contra uma allowlist e prefira bibliotecas nativas em vez de comandos externos.
+    <pre>subprocess.run([&#34;ping&#34;, &#34;-c&#34;, &#34;1&#34;, host], check=True)  # sem shell=True</pre>
+  </div>
+  <div class="tags"><span class="tag">Projeto e Desenvolvimento de Código Seguro</span><span class="tag">Segurança de Redes</span></div>
+</div>
+
+<div class="card finding HIGH" data-sev="HIGH">
+  <div class="fhead">
+    <span class="sev HIGH">Alta</span>
+    <h3>CG008 · Execução dinâmica de código (eval/exec)</h3>
+  </div>
+  <div class="meta">
+    <code>samples/vulnerable_app.py:79</code> · A03:2021 – Injeção · CWE-95 · confiança alta
+  </div>
+  <pre><span class="ln"><i>77</i>@app.route(&#34;/calc&#34;)</span><span class="ln"><i>78</i>def calc():</span><span class="ln hl"><i>79</i>    return str(eval(request.args[&#34;expr&#34;]))</span><span class="ln"><i>80</i></span><span class="ln"><i>81</i></span></pre>
+  <p><strong>Problema:</strong> eval/exec/new Function interpretam texto como código. Com entrada externa, isso equivale a execução remota de código.</p>
+  <div class="fix">
+    <strong>Recomendação:</strong> Remova o eval. Para converter dados use json.loads / JSON.parse ou ast.literal_eval; para lógica dinâmica use um dicionário de funções permitidas.
+    <pre>dados = json.loads(texto)  # em vez de eval(texto)</pre>
+  </div>
+  <div class="tags"><span class="tag">Projeto e Desenvolvimento de Código Seguro</span></div>
+</div>
+
+<div class="card finding HIGH" data-sev="HIGH">
+  <div class="fhead">
+    <span class="sev HIGH">Alta</span>
+    <h3>CG013 · Verificação de certificado TLS desabilitada</h3>
+  </div>
+  <div class="meta">
+    <code>samples/vulnerable_app.py:84</code> · A02:2021 – Falhas Criptográficas · CWE-295 · confiança alta
+  </div>
+  <pre><span class="ln"><i>82</i>@app.route(&#34;/preview&#34;)</span><span class="ln"><i>83</i>def preview():</span><span class="ln hl"><i>84</i>    r = requests.get(request.args[&#34;url&#34;], verify=False)</span><span class="ln"><i>85</i>    return Markup(r.text)</span><span class="ln"><i>86</i></span></pre>
+  <p><strong>Problema:</strong> A validação do certificado do servidor foi desligada, o que permite ataques man-in-the-middle mesmo usando HTTPS.</p>
+  <div class="fix">
+    <strong>Recomendação:</strong> Mantenha a verificação ativa; para CAs internas, aponte o bundle correto (verify=&#39;/caminho/ca.pem&#39;).
+    <pre>requests.get(url, verify=&#34;/etc/ssl/certs/ca-interna.pem&#34;)</pre>
+  </div>
+  <div class="tags"><span class="tag">Segurança de Redes</span><span class="tag">Projeto e Desenvolvimento de Código Seguro</span></div>
+</div>
+
+<div class="card finding HIGH" data-sev="HIGH">
+  <div class="fhead">
+    <span class="sev HIGH">Alta</span>
+    <h3>CG023 · Requisição para URL controlada pelo usuário (SSRF)</h3>
+  </div>
+  <div class="meta">
+    <code>samples/vulnerable_app.py:84</code> · A10:2021 – Server-Side Request Forgery (SSRF) · CWE-918 · confiança média
+  </div>
+  <pre><span class="ln"><i>82</i>@app.route(&#34;/preview&#34;)</span><span class="ln"><i>83</i>def preview():</span><span class="ln hl"><i>84</i>    r = requests.get(request.args[&#34;url&#34;], verify=False)</span><span class="ln"><i>85</i>    return Markup(r.text)</span><span class="ln"><i>86</i></span></pre>
+  <p><strong>Problema:</strong> O servidor faz uma requisição HTTP para um endereço vindo do usuário. Isso pode ser usado para acessar serviços internos (ex.: 169.254.169.254, localhost, rede interna).</p>
+  <div class="fix">
+    <strong>Recomendação:</strong> Valide o destino contra uma allowlist de domínios, bloqueie IPs privados/loopback após a resolução DNS e desative redirecionamentos automáticos.
+    <pre>if urlparse(url).hostname not in DOMINIOS_PERMITIDOS: abort(400)</pre>
+  </div>
+  <div class="tags"><span class="tag">Segurança de Aplicações Web e Móveis</span><span class="tag">Segurança de Redes</span></div>
+</div>
+
+<div class="card finding HIGH" data-sev="HIGH">
+  <div class="fhead">
+    <span class="sev HIGH">Alta</span>
+    <h3>CG009 · Renderização insegura de HTML (XSS)</h3>
+  </div>
+  <div class="meta">
+    <code>samples/vulnerable_app.py:85</code> · A03:2021 – Injeção · CWE-79 · confiança média
+  </div>
+  <pre><span class="ln"><i>83</i>def preview():</span><span class="ln"><i>84</i>    r = requests.get(request.args[&#34;url&#34;], verify=False)</span><span class="ln hl"><i>85</i>    return Markup(r.text)</span><span class="ln"><i>86</i></span><span class="ln"><i>87</i></span></pre>
+  <p><strong>Problema:</strong> Conteúdo é inserido no HTML sem escape (innerHTML, document.write, |safe, Markup, dangerouslySetInnerHTML, v-html etc.). Dados do usuário podem injetar scripts no navegador da vítima.</p>
+  <div class="fix">
+    <strong>Recomendação:</strong> Use APIs que tratam o conteúdo como texto (textContent, interpolação padrão do template com autoescape). Se HTML for realmente necessário, sanitize com uma biblioteca (DOMPurify, bleach).
+    <pre>elemento.textContent = comentario;  // em vez de innerHTML</pre>
+  </div>
+  <div class="tags"><span class="tag">Segurança de Aplicações Web e Móveis</span><span class="tag">Projeto e Desenvolvimento de Código Seguro</span></div>
+</div>
+
+<div class="card finding HIGH" data-sev="HIGH">
+  <div class="fhead">
+    <span class="sev HIGH">Alta</span>
+    <h3>CG012 · Desserialização insegura</h3>
+  </div>
+  <div class="meta">
+    <code>samples/vulnerable_app.py:91</code> · A08:2021 – Falhas de Integridade de Software e Dados · CWE-502 · confiança alta
+  </div>
+  <pre><span class="ln"><i>89</i>def importar():</span><span class="ln"><i>90</i>    try:</span><span class="ln hl"><i>91</i>        dados = pickle.loads(request.data)</span><span class="ln"><i>92</i>        cfg = yaml.load(request.files[&#34;cfg&#34;])</span><span class="ln"><i>93</i>        return {&#34;ok&#34;: True, &#34;itens&#34;: len(dados), &#34;cfg&#34;: cfg}</span></pre>
+  <p><strong>Problema:</strong> pickle, yaml.load sem SafeLoader, unserialize (PHP) e ObjectInputStream (Java) podem instanciar objetos arbitrários e executar código ao processar dados não confiáveis.</p>
+  <div class="fix">
+    <strong>Recomendação:</strong> Use formatos de dados simples (JSON) ou carregadores seguros (yaml.safe_load).
+    <pre>config = yaml.safe_load(arquivo)</pre>
+  </div>
+  <div class="tags"><span class="tag">Projeto e Desenvolvimento de Código Seguro</span></div>
+</div>
+
+<div class="card finding HIGH" data-sev="HIGH">
+  <div class="fhead">
+    <span class="sev HIGH">Alta</span>
+    <h3>CG012 · Desserialização insegura</h3>
+  </div>
+  <div class="meta">
+    <code>samples/vulnerable_app.py:92</code> · A08:2021 – Falhas de Integridade de Software e Dados · CWE-502 · confiança alta
+  </div>
+  <pre><span class="ln"><i>90</i>    try:</span><span class="ln"><i>91</i>        dados = pickle.loads(request.data)</span><span class="ln hl"><i>92</i>        cfg = yaml.load(request.files[&#34;cfg&#34;])</span><span class="ln"><i>93</i>        return {&#34;ok&#34;: True, &#34;itens&#34;: len(dados), &#34;cfg&#34;: cfg}</span><span class="ln"><i>94</i>    except Exception as e:</span></pre>
+  <p><strong>Problema:</strong> pickle, yaml.load sem SafeLoader, unserialize (PHP) e ObjectInputStream (Java) podem instanciar objetos arbitrários e executar código ao processar dados não confiáveis.</p>
+  <div class="fix">
+    <strong>Recomendação:</strong> Use formatos de dados simples (JSON) ou carregadores seguros (yaml.safe_load).
+    <pre>config = yaml.safe_load(arquivo)</pre>
+  </div>
+  <div class="tags"><span class="tag">Projeto e Desenvolvimento de Código Seguro</span></div>
+</div>
+
+<div class="card finding LOW" data-sev="LOW">
+  <div class="fhead">
+    <span class="sev LOW">Baixa</span>
+    <h3>CG025 · Detalhes internos de erro expostos ao cliente</h3>
+  </div>
+  <div class="meta">
+    <code>samples/vulnerable_app.py:95</code> · A05:2021 – Configuração Incorreta de Segurança · CWE-209 · confiança média
+  </div>
+  <pre><span class="ln"><i>93</i>        return {&#34;ok&#34;: True, &#34;itens&#34;: len(dados), &#34;cfg&#34;: cfg}</span><span class="ln"><i>94</i>    except Exception as e:</span><span class="ln hl"><i>95</i>        return {&#34;erro&#34;: str(e)}, 500</span><span class="ln"><i>96</i></span><span class="ln"><i>97</i></span></pre>
+  <p><strong>Problema:</strong> Stack traces ou mensagens de exceção são devolvidos na resposta, revelando caminhos, bibliotecas e consultas ao atacante.</p>
+  <div class="fix">
+    <strong>Recomendação:</strong> Retorne mensagens genéricas ao cliente e registre os detalhes apenas no log do servidor.
+    <pre>logger.exception(&#34;Falha ao processar pedido&#34;)
+return {&#34;erro&#34;: &#34;Erro interno&#34;}, 500</pre>
+  </div>
+  <div class="tags"><span class="tag">Projeto e Desenvolvimento de Código Seguro</span><span class="tag">Segurança de Aplicações Web e Móveis</span></div>
+</div>
+
+<div class="card finding HIGH" data-sev="HIGH">
+  <div class="fhead">
+    <span class="sev HIGH">Alta</span>
+    <h3>CG019 · JWT sem verificação adequada de assinatura</h3>
+  </div>
+  <div class="meta">
+    <code>samples/vulnerable_app.py:100</code> · A07:2021 – Falhas de Identificação e Autenticação · CWE-347 · confiança média
+  </div>
+  <pre><span class="ln"><i>98</i>@app.route(&#34;/api/me&#34;)</span><span class="ln"><i>99</i>def me():</span><span class="ln hl"><i>100</i>    payload = jwt.decode(request.headers[&#34;Authorization&#34;], options={&#34;verify_signature&#34;: False})</span><span class="ln"><i>101</i>    return payload</span><span class="ln"><i>102</i></span></pre>
+  <p><strong>Problema:</strong> O token JWT é decodificado sem verificar a assinatura, sem fixar algoritmos ou aceitando &#39;none&#39;. Um atacante pode forjar tokens e se passar por qualquer usuário.</p>
+  <div class="fix">
+    <strong>Recomendação:</strong> Use jwt.verify (Node) ou jwt.decode(token, chave, algorithms=[&#39;HS256&#39;]) (PyJWT) e nunca aceite &#39;none&#39;.
+    <pre>payload = jwt.decode(token, SECRET, algorithms=[&#34;HS256&#34;])</pre>
+  </div>
+  <div class="tags"><span class="tag">Projeto e Desenvolvimento de Código Seguro</span><span class="tag">Segurança de Aplicações Web e Móveis</span></div>
+</div>
+
+<div class="card finding MEDIUM" data-sev="MEDIUM">
+  <div class="fhead">
+    <span class="sev MEDIUM">Média</span>
+    <h3>CG010 · Modo debug habilitado</h3>
+  </div>
+  <div class="meta">
+    <code>samples/vulnerable_app.py:105</code> · A05:2021 – Configuração Incorreta de Segurança · CWE-489 · confiança alta
+  </div>
+  <pre><span class="ln"><i>103</i></span><span class="ln"><i>104</i>if __name__ == &#34;__main__&#34;:</span><span class="ln hl"><i>105</i>    app.run(host=&#34;0.0.0.0&#34;, port=5000, debug=True)</span></pre>
+  <p><strong>Problema:</strong> O modo debug expõe stack traces, variáveis internas e, no Flask/Werkzeug, um console interativo que permite execução de código no servidor.</p>
+  <div class="fix">
+    <strong>Recomendação:</strong> Desative debug em produção e controle-o por variável de ambiente (ex.: FLASK_DEBUG apenas em dev).
+    <pre>app.run(debug=os.getenv(&#34;FLASK_DEBUG&#34;) == &#34;1&#34;)</pre>
+  </div>
+  <div class="tags"><span class="tag">Projeto e Desenvolvimento de Código Seguro</span><span class="tag">Segurança de Aplicações Web e Móveis</span></div>
+</div>
+
+<div class="card finding LOW" data-sev="LOW">
+  <div class="fhead">
+    <span class="sev LOW">Baixa</span>
+    <h3>CG015 · Serviço escutando em todas as interfaces (0.0.0.0)</h3>
+  </div>
+  <div class="meta">
+    <code>samples/vulnerable_app.py:105</code> · A05:2021 – Configuração Incorreta de Segurança · CWE-1327 · confiança média
+  </div>
+  <pre><span class="ln"><i>103</i></span><span class="ln"><i>104</i>if __name__ == &#34;__main__&#34;:</span><span class="ln hl"><i>105</i>    app.run(host=&#34;0.0.0.0&#34;, port=5000, debug=True)</span></pre>
+  <p><strong>Problema:</strong> O servidor é vinculado a 0.0.0.0, ficando acessível por qualquer interface de rede. Em máquinas sem firewall isso expõe serviços internos ou de desenvolvimento.</p>
+  <div class="fix">
+    <strong>Recomendação:</strong> Vincule a 127.0.0.1 em desenvolvimento e controle a exposição por proxy reverso/firewall em produção.
+    <pre>app.run(host=os.getenv(&#34;HOST&#34;, &#34;127.0.0.1&#34;))</pre>
+  </div>
+  <div class="tags"><span class="tag">Segurança de Redes</span></div>
+</div>
+
+<div class="card finding MEDIUM" data-sev="MEDIUM">
+  <div class="fhead">
+    <span class="sev MEDIUM">Média</span>
+    <h3>CG016 · CORS permissivo (qualquer origem)</h3>
+  </div>
+  <div class="meta">
+    <code>samples/vulnerable_server.js:13</code> · A05:2021 – Configuração Incorreta de Segurança · CWE-942 · confiança média
+  </div>
+  <pre><span class="ln"><i>11</i>const app = express();</span><span class="ln"><i>12</i>app.use(express.json());</span><span class="ln hl"><i>13</i>app.use(cors());</span><span class="ln"><i>14</i></span><span class="ln"><i>15</i>const JWT_SECRET = &#39;segredo-do-jwt-123&#39;;</span></pre>
+  <p><strong>Problema:</strong> A política de CORS aceita qualquer origem, permitindo que sites de terceiros leiam respostas da API.</p>
+  <div class="fix">
+    <strong>Recomendação:</strong> Restrinja a uma lista explícita de origens confiáveis e evite combinar &#39;*&#39; com credenciais.
+    <pre>CORS(app, origins=[&#34;https://app.exemplo.com&#34;])</pre>
+  </div>
+  <div class="tags"><span class="tag">Segurança de Aplicações Web e Móveis</span></div>
+</div>
+
+<div class="card finding HIGH" data-sev="HIGH">
+  <div class="fhead">
+    <span class="sev HIGH">Alta</span>
+    <h3>CG001 · Segredo ou credencial hardcoded</h3>
+  </div>
+  <div class="meta">
+    <code>samples/vulnerable_server.js:15</code> · A07:2021 – Falhas de Identificação e Autenticação · CWE-798 · confiança média
+  </div>
+  <pre><span class="ln"><i>13</i>app.use(cors());</span><span class="ln"><i>14</i></span><span class="ln hl"><i>15</i>const JWT_SECRET = &#39;se**************23&#39;;</span><span class="ln"><i>16</i>const conn = mysql.createConnection({ host: &#39;db&#39;, user: &#39;root&#39;, password: &#39;root1234&#39; });</span><span class="ln"><i>17</i>process.env.NODE_TLS_REJECT_UNAUTHORIZED = &#39;0&#39;;</span></pre>
+  <p><strong>Problema:</strong> Uma senha, token, chave de API ou segredo aparece como literal no código-fonte. Qualquer pessoa com acesso ao repositório (ou ao histórico do Git) passa a conhecer a credencial.</p>
+  <div class="fix">
+    <strong>Recomendação:</strong> Remova o valor do código, carregue-o de variável de ambiente ou cofre de segredos (Vault, AWS Secrets Manager etc.) e revogue/rotacione a credencial exposta.
+    <pre>SECRET_KEY = os.environ[&#34;SECRET_KEY&#34;]</pre>
+  </div>
+  <div class="tags"><span class="tag">Projeto e Desenvolvimento de Código Seguro</span></div>
+</div>
+
+<div class="card finding HIGH" data-sev="HIGH">
+  <div class="fhead">
+    <span class="sev HIGH">Alta</span>
+    <h3>CG001 · Segredo ou credencial hardcoded</h3>
+  </div>
+  <div class="meta">
+    <code>samples/vulnerable_server.js:16</code> · A07:2021 – Falhas de Identificação e Autenticação · CWE-798 · confiança média
+  </div>
+  <pre><span class="ln"><i>14</i></span><span class="ln"><i>15</i>const JWT_SECRET = &#39;segredo-do-jwt-123&#39;;</span><span class="ln hl"><i>16</i>const conn = mysql.createConnection({ host: &#39;db&#39;, user: &#39;root&#39;, password: &#39;ro****34&#39; });</span><span class="ln"><i>17</i>process.env.NODE_TLS_REJECT_UNAUTHORIZED = &#39;0&#39;;</span><span class="ln"><i>18</i></span></pre>
+  <p><strong>Problema:</strong> Uma senha, token, chave de API ou segredo aparece como literal no código-fonte. Qualquer pessoa com acesso ao repositório (ou ao histórico do Git) passa a conhecer a credencial.</p>
+  <div class="fix">
+    <strong>Recomendação:</strong> Remova o valor do código, carregue-o de variável de ambiente ou cofre de segredos (Vault, AWS Secrets Manager etc.) e revogue/rotacione a credencial exposta.
+    <pre>SECRET_KEY = os.environ[&#34;SECRET_KEY&#34;]</pre>
+  </div>
+  <div class="tags"><span class="tag">Projeto e Desenvolvimento de Código Seguro</span></div>
+</div>
+
+<div class="card finding HIGH" data-sev="HIGH">
+  <div class="fhead">
+    <span class="sev HIGH">Alta</span>
+    <h3>CG013 · Verificação de certificado TLS desabilitada</h3>
+  </div>
+  <div class="meta">
+    <code>samples/vulnerable_server.js:17</code> · A02:2021 – Falhas Criptográficas · CWE-295 · confiança alta
+  </div>
+  <pre><span class="ln"><i>15</i>const JWT_SECRET = &#39;segredo-do-jwt-123&#39;;</span><span class="ln"><i>16</i>const conn = mysql.createConnection({ host: &#39;db&#39;, user: &#39;root&#39;, password: &#39;root1234&#39; });</span><span class="ln hl"><i>17</i>process.env.NODE_TLS_REJECT_UNAUTHORIZED = &#39;0&#39;;</span><span class="ln"><i>18</i></span><span class="ln"><i>19</i>app.post(&#39;/login&#39;, (req, res) =&gt; {</span></pre>
+  <p><strong>Problema:</strong> A validação do certificado do servidor foi desligada, o que permite ataques man-in-the-middle mesmo usando HTTPS.</p>
+  <div class="fix">
+    <strong>Recomendação:</strong> Mantenha a verificação ativa; para CAs internas, aponte o bundle correto (verify=&#39;/caminho/ca.pem&#39;).
+    <pre>requests.get(url, verify=&#34;/etc/ssl/certs/ca-interna.pem&#34;)</pre>
+  </div>
+  <div class="tags"><span class="tag">Segurança de Redes</span><span class="tag">Projeto e Desenvolvimento de Código Seguro</span></div>
+</div>
+
+<div class="card finding MEDIUM" data-sev="MEDIUM">
+  <div class="fhead">
+    <span class="sev MEDIUM">Média</span>
+    <h3>CG022 · Dado sensível registrado em log ou saída</h3>
+  </div>
+  <div class="meta">
+    <code>samples/vulnerable_server.js:21</code> · A09:2021 – Falhas de Registro e Monitoramento · CWE-532 · confiança média
+  </div>
+  <pre><span class="ln"><i>19</i>app.post(&#39;/login&#39;, (req, res) =&gt; {</span><span class="ln"><i>20</i>  const { email, senha } = req.body;</span><span class="ln hl"><i>21</i>  console.log(&#39;login&#39;, email, &#39;senha&#39;, senha);</span><span class="ln"><i>22</i>  conn.query(`SELECT * FROM users WHERE email = &#39;${email}&#39;`, (err, rows) =&gt; {</span><span class="ln"><i>23</i>    if (err) return res.status(500).send(err.stack);</span></pre>
+  <p><strong>Problema:</strong> Senhas, tokens ou dados pessoais aparecem em print/console.log/logger. Logs costumam ser menos protegidos e amplamente acessados.</p>
+  <div class="fix">
+    <strong>Recomendação:</strong> Não registre segredos; mascare dados pessoais (ex.: ***.123.456-**) e registre apenas identificadores.
+    <pre>logger.info(&#34;Login bem-sucedido para user_id=%s&#34;, user.id)</pre>
+  </div>
+  <div class="tags"><span class="tag">Projeto e Desenvolvimento de Código Seguro</span></div>
+</div>
+
+<div class="card finding CRITICAL" data-sev="CRITICAL">
+  <div class="fhead">
+    <span class="sev CRITICAL">Crítica</span>
+    <h3>CG006 · SQL montado com concatenação/interpolação (SQL Injection)</h3>
+  </div>
+  <div class="meta">
+    <code>samples/vulnerable_server.js:22</code> · A03:2021 – Injeção · CWE-89 · confiança alta
+  </div>
+  <pre><span class="ln"><i>20</i>  const { email, senha } = req.body;</span><span class="ln"><i>21</i>  console.log(&#39;login&#39;, email, &#39;senha&#39;, senha);</span><span class="ln hl"><i>22</i>  conn.query(`SELECT * FROM users WHERE email = &#39;${email}&#39;`, (err, rows) =&gt; {</span><span class="ln"><i>23</i>    if (err) return res.status(500).send(err.stack);</span><span class="ln"><i>24</i>    const user = rows[0];</span></pre>
+  <p><strong>Problema:</strong> A consulta SQL é construída juntando strings com dados possivelmente controlados pelo usuário. Um atacante pode alterar a lógica da consulta (ex.: &#39; OR &#39;1&#39;=&#39;1).</p>
+  <div class="fix">
+    <strong>Recomendação:</strong> Use consultas parametrizadas (placeholders) ou um ORM; nunca concatene entrada na string SQL.
+    <pre>cursor.execute(&#34;SELECT * FROM users WHERE id = ?&#34;, (user_id,))</pre>
+  </div>
+  <div class="tags"><span class="tag">Projeto e Desenvolvimento de Código Seguro</span><span class="tag">Segurança de Aplicações Web e Móveis</span></div>
+</div>
+
+<div class="card finding LOW" data-sev="LOW">
+  <div class="fhead">
+    <span class="sev LOW">Baixa</span>
+    <h3>CG025 · Detalhes internos de erro expostos ao cliente</h3>
+  </div>
+  <div class="meta">
+    <code>samples/vulnerable_server.js:23</code> · A05:2021 – Configuração Incorreta de Segurança · CWE-209 · confiança média
+  </div>
+  <pre><span class="ln"><i>21</i>  console.log(&#39;login&#39;, email, &#39;senha&#39;, senha);</span><span class="ln"><i>22</i>  conn.query(`SELECT * FROM users WHERE email = &#39;${email}&#39;`, (err, rows) =&gt; {</span><span class="ln hl"><i>23</i>    if (err) return res.status(500).send(err.stack);</span><span class="ln"><i>24</i>    const user = rows[0];</span><span class="ln"><i>25</i>    if (user &amp;&amp; user.senha === req.body.senha) {</span></pre>
+  <p><strong>Problema:</strong> Stack traces ou mensagens de exceção são devolvidos na resposta, revelando caminhos, bibliotecas e consultas ao atacante.</p>
+  <div class="fix">
+    <strong>Recomendação:</strong> Retorne mensagens genéricas ao cliente e registre os detalhes apenas no log do servidor.
+    <pre>logger.exception(&#34;Falha ao processar pedido&#34;)
+return {&#34;erro&#34;: &#34;Erro interno&#34;}, 500</pre>
+  </div>
+  <div class="tags"><span class="tag">Projeto e Desenvolvimento de Código Seguro</span><span class="tag">Segurança de Aplicações Web e Móveis</span></div>
+</div>
+
+<div class="card finding HIGH" data-sev="HIGH">
+  <div class="fhead">
+    <span class="sev HIGH">Alta</span>
+    <h3>CG005 · Senha tratada em texto puro</h3>
+  </div>
+  <div class="meta">
+    <code>samples/vulnerable_server.js:25</code> · A07:2021 – Falhas de Identificação e Autenticação · CWE-256 · confiança média
+  </div>
+  <pre><span class="ln"><i>23</i>    if (err) return res.status(500).send(err.stack);</span><span class="ln"><i>24</i>    const user = rows[0];</span><span class="ln hl"><i>25</i>    if (user &amp;&amp; user.senha === req.body.senha) {</span><span class="ln"><i>26</i>      const resetToken = Math.random().toString(36).slice(2);</span><span class="ln"><i>27</i>      res.cookie(&#39;sid&#39;, resetToken, { httpOnly: false, secure: false });</span></pre>
+  <p><strong>Problema:</strong> A senha é comparada diretamente (==) ou gravada no modelo sem hash. Isso indica armazenamento em texto puro e comparação não resistente a ataques de tempo.</p>
+  <div class="fix">
+    <strong>Recomendação:</strong> Armazene apenas o hash (bcrypt/Argon2) e verifique com a função própria da biblioteca (check_password_hash, bcrypt.compare, password_verify).
+    <pre>if check_password_hash(user.password_hash, form_password): ...</pre>
+  </div>
+  <div class="tags"><span class="tag">Projeto e Desenvolvimento de Código Seguro</span><span class="tag">Segurança de Aplicações Web e Móveis</span></div>
+</div>
+
+<div class="card finding MEDIUM" data-sev="MEDIUM">
+  <div class="fhead">
+    <span class="sev MEDIUM">Média</span>
+    <h3>CG018 · Gerador aleatório previsível em contexto de segurança</h3>
+  </div>
+  <div class="meta">
+    <code>samples/vulnerable_server.js:26</code> · A02:2021 – Falhas Criptográficas · CWE-338 · confiança média
+  </div>
+  <pre><span class="ln"><i>24</i>    const user = rows[0];</span><span class="ln"><i>25</i>    if (user &amp;&amp; user.senha === req.body.senha) {</span><span class="ln hl"><i>26</i>      const resetToken = Math.random().toString(36).slice(2);</span><span class="ln"><i>27</i>      res.cookie(&#39;sid&#39;, resetToken, { httpOnly: false, secure: false });</span><span class="ln"><i>28</i>      return res.redirect(req.query.next);</span></pre>
+  <p><strong>Problema:</strong> random/Math.random/rand não são criptograficamente seguros; tokens, senhas, OTPs ou IDs de sessão gerados com eles podem ser previstos.</p>
+  <div class="fix">
+    <strong>Recomendação:</strong> Use o módulo secrets (Python), crypto.randomBytes/randomUUID (Node) ou random_bytes (PHP).
+    <pre>token = secrets.token_urlsafe(32)</pre>
+  </div>
+  <div class="tags"><span class="tag">Projeto e Desenvolvimento de Código Seguro</span></div>
+</div>
+
+<div class="card finding MEDIUM" data-sev="MEDIUM">
+  <div class="fhead">
+    <span class="sev MEDIUM">Média</span>
+    <h3>CG017 · Cookie/sessão sem flags de segurança ou CSRF desativado</h3>
+  </div>
+  <div class="meta">
+    <code>samples/vulnerable_server.js:27</code> · A05:2021 – Configuração Incorreta de Segurança · CWE-614 · confiança média
+  </div>
+  <pre><span class="ln"><i>25</i>    if (user &amp;&amp; user.senha === req.body.senha) {</span><span class="ln"><i>26</i>      const resetToken = Math.random().toString(36).slice(2);</span><span class="ln hl"><i>27</i>      res.cookie(&#39;sid&#39;, resetToken, { httpOnly: false, secure: false });</span><span class="ln"><i>28</i>      return res.redirect(req.query.next);</span><span class="ln"><i>29</i>    }</span></pre>
+  <p><strong>Problema:</strong> Cookies sem Secure/HttpOnly podem ser roubados por XSS ou trafegar sem criptografia; desativar CSRF permite que outro site dispare ações em nome do usuário.</p>
+  <div class="fix">
+    <strong>Recomendação:</strong> Defina Secure, HttpOnly e SameSite nos cookies de sessão e mantenha a proteção CSRF ativa.
+    <pre>resp.set_cookie(&#34;sid&#34;, sid, secure=True, httponly=True, samesite=&#34;Lax&#34;)</pre>
+  </div>
+  <div class="tags"><span class="tag">Segurança de Aplicações Web e Móveis</span><span class="tag">Projeto e Desenvolvimento de Código Seguro</span></div>
+</div>
+
+<div class="card finding MEDIUM" data-sev="MEDIUM">
+  <div class="fhead">
+    <span class="sev MEDIUM">Média</span>
+    <h3>CG024 · Redirecionamento aberto (Open Redirect)</h3>
+  </div>
+  <div class="meta">
+    <code>samples/vulnerable_server.js:28</code> · A01:2021 – Quebra de Controle de Acesso · CWE-601 · confiança média
+  </div>
+  <pre><span class="ln"><i>26</i>      const resetToken = Math.random().toString(36).slice(2);</span><span class="ln"><i>27</i>      res.cookie(&#39;sid&#39;, resetToken, { httpOnly: false, secure: false });</span><span class="ln hl"><i>28</i>      return res.redirect(req.query.next);</span><span class="ln"><i>29</i>    }</span><span class="ln"><i>30</i>    res.status(401).send(&#39;falha&#39;);</span></pre>
+  <p><strong>Problema:</strong> O destino do redirecionamento vem diretamente da requisição, permitindo enviar a vítima para um site malicioso a partir de um link legítimo (phishing).</p>
+  <div class="fix">
+    <strong>Recomendação:</strong> Redirecione apenas para caminhos relativos internos ou para uma allowlist de destinos.
+    <pre>destino = request.args.get(&#34;next&#34;, &#34;/&#34;)
+if not destino.startswith(&#34;/&#34;) or destino.startswith(&#34;//&#34;): destino = &#34;/&#34;</pre>
+  </div>
+  <div class="tags"><span class="tag">Segurança de Aplicações Web e Móveis</span></div>
+</div>
+
+<div class="card finding HIGH" data-sev="HIGH">
+  <div class="fhead">
+    <span class="sev HIGH">Alta</span>
+    <h3>CG011 · Rota sensível sem proteção de autenticação/autorização</h3>
+  </div>
+  <div class="meta">
+    <code>samples/vulnerable_server.js:34</code> · A01:2021 – Quebra de Controle de Acesso · CWE-862 · confiança baixa
+  </div>
+  <pre><span class="ln"><i>32</i>});</span><span class="ln"><i>33</i></span><span class="ln hl"><i>34</i>app.delete(&#39;/admin/users/:id&#39;, (req, res) =&gt; {</span><span class="ln"><i>35</i>  conn.query(&#39;DELETE FROM users WHERE id = &#39; + req.params.id);</span><span class="ln"><i>36</i>  res.send(&#39;ok&#39;);</span></pre>
+  <p><strong>Problema:</strong> Uma rota com nome sensível (admin, delete, users, config, upload...) não apresenta decorador, middleware ou verificação de usuário/permissão próxima à sua definição.</p>
+  <div class="fix">
+    <strong>Recomendação:</strong> Proteja a rota com autenticação (ex.: @login_required, middleware de JWT) e verifique a autorização no servidor (papel/permissão e posse do recurso).
+    <pre>@app.route(&#34;/admin/users&#34;)
+@login_required
+@roles_required(&#34;admin&#34;)
+def listar_usuarios(): ...</pre>
+  </div>
+  <div class="tags"><span class="tag">Projeto e Desenvolvimento de Código Seguro</span><span class="tag">Segurança de Aplicações Web e Móveis</span></div>
+</div>
+
+<div class="card finding CRITICAL" data-sev="CRITICAL">
+  <div class="fhead">
+    <span class="sev CRITICAL">Crítica</span>
+    <h3>CG006 · SQL montado com concatenação/interpolação (SQL Injection)</h3>
+  </div>
+  <div class="meta">
+    <code>samples/vulnerable_server.js:35</code> · A03:2021 – Injeção · CWE-89 · confiança alta
+  </div>
+  <pre><span class="ln"><i>33</i></span><span class="ln"><i>34</i>app.delete(&#39;/admin/users/:id&#39;, (req, res) =&gt; {</span><span class="ln hl"><i>35</i>  conn.query(&#39;DELETE FROM users WHERE id = &#39; + req.params.id);</span><span class="ln"><i>36</i>  res.send(&#39;ok&#39;);</span><span class="ln"><i>37</i>});</span></pre>
+  <p><strong>Problema:</strong> A consulta SQL é construída juntando strings com dados possivelmente controlados pelo usuário. Um atacante pode alterar a lógica da consulta (ex.: &#39; OR &#39;1&#39;=&#39;1).</p>
+  <div class="fix">
+    <strong>Recomendação:</strong> Use consultas parametrizadas (placeholders) ou um ORM; nunca concatene entrada na string SQL.
+    <pre>cursor.execute(&#34;SELECT * FROM users WHERE id = ?&#34;, (user_id,))</pre>
+  </div>
+  <div class="tags"><span class="tag">Projeto e Desenvolvimento de Código Seguro</span><span class="tag">Segurança de Aplicações Web e Móveis</span></div>
+</div>
+
+<div class="card finding HIGH" data-sev="HIGH">
+  <div class="fhead">
+    <span class="sev HIGH">Alta</span>
+    <h3>CG019 · JWT sem verificação adequada de assinatura</h3>
+  </div>
+  <div class="meta">
+    <code>samples/vulnerable_server.js:40</code> · A07:2021 – Falhas de Identificação e Autenticação · CWE-347 · confiança média
+  </div>
+  <pre><span class="ln"><i>38</i></span><span class="ln"><i>39</i>app.get(&#39;/me&#39;, (req, res) =&gt; {</span><span class="ln hl"><i>40</i>  const user = jwt.decode(req.headers.authorization);</span><span class="ln"><i>41</i>  res.json(user);</span><span class="ln"><i>42</i>});</span></pre>
+  <p><strong>Problema:</strong> O token JWT é decodificado sem verificar a assinatura, sem fixar algoritmos ou aceitando &#39;none&#39;. Um atacante pode forjar tokens e se passar por qualquer usuário.</p>
+  <div class="fix">
+    <strong>Recomendação:</strong> Use jwt.verify (Node) ou jwt.decode(token, chave, algorithms=[&#39;HS256&#39;]) (PyJWT) e nunca aceite &#39;none&#39;.
+    <pre>payload = jwt.decode(token, SECRET, algorithms=[&#34;HS256&#34;])</pre>
+  </div>
+  <div class="tags"><span class="tag">Projeto e Desenvolvimento de Código Seguro</span><span class="tag">Segurança de Aplicações Web e Móveis</span></div>
+</div>
+
+<div class="card finding MEDIUM" data-sev="MEDIUM">
+  <div class="fhead">
+    <span class="sev MEDIUM">Média</span>
+    <h3>CG021 · Atribuição em massa / entrada sem validação</h3>
+  </div>
+  <div class="meta">
+    <code>samples/vulnerable_server.js:46</code> · A08:2021 – Falhas de Integridade de Software e Dados · CWE-915 · confiança média
+  </div>
+  <pre><span class="ln"><i>44</i>app.post(&#39;/perfil&#39;, async (req, res) =&gt; {</span><span class="ln"><i>45</i>  const user = await User.findById(req.body.id);</span><span class="ln hl"><i>46</i>  Object.assign(user, req.body);</span><span class="ln"><i>47</i>  await user.save();</span><span class="ln"><i>48</i>  res.send(&#39;ok&#39;);</span></pre>
+  <p><strong>Problema:</strong> O corpo da requisição é repassado inteiro para um modelo ou objeto. O cliente pode enviar campos extras (ex.: is_admin=true, saldo) e alterá-los sem validação.</p>
+  <div class="fix">
+    <strong>Recomendação:</strong> Valide a entrada com um schema (Pydantic, Marshmallow, Joi, Zod) e copie apenas os campos permitidos.
+    <pre>dados = UserSchema().load(request.json)
+user = User(nome=dados[&#34;nome&#34;], email=dados[&#34;email&#34;])</pre>
+  </div>
+  <div class="tags"><span class="tag">Projeto e Desenvolvimento de Código Seguro</span><span class="tag">Segurança de Aplicações Web e Móveis</span></div>
+</div>
+
+<div class="card finding HIGH" data-sev="HIGH">
+  <div class="fhead">
+    <span class="sev HIGH">Alta</span>
+    <h3>CG020 · Acesso a arquivo com caminho vindo do usuário (Path Traversal)</h3>
+  </div>
+  <div class="meta">
+    <code>samples/vulnerable_server.js:52</code> · A01:2021 – Quebra de Controle de Acesso · CWE-22 · confiança média
+  </div>
+  <pre><span class="ln"><i>50</i></span><span class="ln"><i>51</i>app.get(&#39;/arquivo&#39;, (req, res) =&gt; {</span><span class="ln hl"><i>52</i>  res.send(fs.readFileSync(path.join(__dirname, &#39;files&#39;, req.query.nome)));</span><span class="ln"><i>53</i>});</span><span class="ln"><i>54</i></span></pre>
+  <p><strong>Problema:</strong> Um caminho de arquivo é construído com entrada do usuário; sequências como ../ permitem ler ou sobrescrever arquivos fora do diretório esperado.</p>
+  <div class="fix">
+    <strong>Recomendação:</strong> Normalize o caminho e confirme que ele permanece dentro do diretório base (os.path.realpath + startswith), use secure_filename ou send_from_directory e uma allowlist de nomes.
+    <pre>return send_from_directory(UPLOAD_DIR, secure_filename(nome))</pre>
+  </div>
+  <div class="tags"><span class="tag">Segurança de Aplicações Web e Móveis</span><span class="tag">Projeto e Desenvolvimento de Código Seguro</span></div>
+</div>
+
+<div class="card finding CRITICAL" data-sev="CRITICAL">
+  <div class="fhead">
+    <span class="sev CRITICAL">Crítica</span>
+    <h3>CG007 · Execução de comando do sistema operacional (Command Injection)</h3>
+  </div>
+  <div class="meta">
+    <code>samples/vulnerable_server.js:56</code> · A03:2021 – Injeção · CWE-78 · confiança alta
+  </div>
+  <pre><span class="ln"><i>54</i></span><span class="ln"><i>55</i>app.get(&#39;/backup&#39;, (req, res) =&gt; {</span><span class="ln hl"><i>56</i>  exec(`tar -czf /tmp/backup.tgz ${req.query.dir}`, () =&gt; res.send(&#39;feito&#39;));</span><span class="ln"><i>57</i>});</span><span class="ln"><i>58</i></span></pre>
+  <p><strong>Problema:</strong> Comandos de shell são executados com strings montadas dinamicamente ou com shell=True. Se parte do comando vier do usuário, ele poderá executar comandos arbitrários (ex.: ; rm -rf /).</p>
+  <div class="fix">
+    <strong>Recomendação:</strong> Evite o shell: use subprocess.run([...]) com lista de argumentos, valide a entrada contra uma allowlist e prefira bibliotecas nativas em vez de comandos externos.
+    <pre>subprocess.run([&#34;ping&#34;, &#34;-c&#34;, &#34;1&#34;, host], check=True)  # sem shell=True</pre>
+  </div>
+  <div class="tags"><span class="tag">Projeto e Desenvolvimento de Código Seguro</span><span class="tag">Segurança de Redes</span></div>
+</div>
+
+<div class="card finding HIGH" data-sev="HIGH">
+  <div class="fhead">
+    <span class="sev HIGH">Alta</span>
+    <h3>CG023 · Requisição para URL controlada pelo usuário (SSRF)</h3>
+  </div>
+  <div class="meta">
+    <code>samples/vulnerable_server.js:60</code> · A10:2021 – Server-Side Request Forgery (SSRF) · CWE-918 · confiança média
+  </div>
+  <pre><span class="ln"><i>58</i></span><span class="ln"><i>59</i>app.get(&#39;/proxy&#39;, async (req, res) =&gt; {</span><span class="ln hl"><i>60</i>  const r = await fetch(req.query.url);</span><span class="ln"><i>61</i>  res.send(await r.text());</span><span class="ln"><i>62</i>});</span></pre>
+  <p><strong>Problema:</strong> O servidor faz uma requisição HTTP para um endereço vindo do usuário. Isso pode ser usado para acessar serviços internos (ex.: 169.254.169.254, localhost, rede interna).</p>
+  <div class="fix">
+    <strong>Recomendação:</strong> Valide o destino contra uma allowlist de domínios, bloqueie IPs privados/loopback após a resolução DNS e desative redirecionamentos automáticos.
+    <pre>if urlparse(url).hostname not in DOMINIOS_PERMITIDOS: abort(400)</pre>
+  </div>
+  <div class="tags"><span class="tag">Segurança de Aplicações Web e Móveis</span><span class="tag">Segurança de Redes</span></div>
+</div>
+
+<div class="card finding MEDIUM" data-sev="MEDIUM">
+  <div class="fhead">
+    <span class="sev MEDIUM">Média</span>
+    <h3>CG004 · Algoritmo de hash fraco (MD5/SHA-1)</h3>
+  </div>
+  <div class="meta">
+    <code>samples/vulnerable_server.js:65</code> · A02:2021 – Falhas Criptográficas · CWE-328 · confiança alta
+  </div>
+  <pre><span class="ln"><i>63</i></span><span class="ln"><i>64</i>app.get(&#39;/hash&#39;, (req, res) =&gt; {</span><span class="ln hl"><i>65</i>  res.send(crypto.createHash(&#39;md5&#39;).update(req.query.senha).digest(&#39;hex&#39;));</span><span class="ln"><i>66</i>});</span><span class="ln"><i>67</i></span></pre>
+  <p><strong>Problema:</strong> MD5 e SHA-1 são rápidos e possuem colisões conhecidas. Para senhas, qualquer hash rápido (mesmo SHA-256 sem sal) é inadequado, pois permite ataques de força bruta e rainbow tables.</p>
+  <div class="fix">
+    <strong>Recomendação:</strong> Para senhas use bcrypt, scrypt ou Argon2 (ex.: werkzeug.security.generate_password_hash). Para integridade use SHA-256 ou superior.
+    <pre>from werkzeug.security import generate_password_hash
+hash = generate_password_hash(senha)</pre>
+  </div>
+  <div class="tags"><span class="tag">Projeto e Desenvolvimento de Código Seguro</span></div>
+</div>
+
+<div class="card finding LOW" data-sev="LOW">
+  <div class="fhead">
+    <span class="sev LOW">Baixa</span>
+    <h3>CG015 · Serviço escutando em todas as interfaces (0.0.0.0)</h3>
+  </div>
+  <div class="meta">
+    <code>samples/vulnerable_server.js:68</code> · A05:2021 – Configuração Incorreta de Segurança · CWE-1327 · confiança média
+  </div>
+  <pre><span class="ln"><i>66</i>});</span><span class="ln"><i>67</i></span><span class="ln hl"><i>68</i>app.listen(3000, &#39;0.0.0.0&#39;);</span></pre>
+  <p><strong>Problema:</strong> O servidor é vinculado a 0.0.0.0, ficando acessível por qualquer interface de rede. Em máquinas sem firewall isso expõe serviços internos ou de desenvolvimento.</p>
+  <div class="fix">
+    <strong>Recomendação:</strong> Vincule a 127.0.0.1 em desenvolvimento e controle a exposição por proxy reverso/firewall em produção.
+    <pre>app.run(host=os.getenv(&#34;HOST&#34;, &#34;127.0.0.1&#34;))</pre>
+  </div>
+  <div class="tags"><span class="tag">Segurança de Redes</span></div>
+</div>
+
+<script>
+document.getElementById('filters').addEventListener('click', function (e) {
+  var sev = e.target.dataset.sev; if (!sev) return;
+  this.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b === e.target); });
+  document.querySelectorAll('.finding').forEach(function (c) {
+    c.style.display = (sev === 'ALL' || c.dataset.sev === sev) ? '' : 'none';
+  });
+});
+</script>
+
+
+
+</main>
+<footer>CodeGuard 1.0.0 — ferramenta de apoio à revisão inicial. Achados são indícios e devem ser confirmados por revisão humana.</footer>
+</body>
+</html>

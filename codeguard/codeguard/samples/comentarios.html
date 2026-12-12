@@ -1,0 +1,19 @@
+<!-- Página PROPOSITALMENTE VULNERÁVEL a XSS — usada para demonstrar o CodeGuard. -->
+<!DOCTYPE html>
+<html>
+<body>
+  <div id="lista"></div>
+  <p>Bio: {{ usuario.bio | safe }}</p>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const busca = params.get('q');
+    document.write('<h2>Resultados para ' + busca + '</h2>');
+    fetch('/api/comentarios').then(r => r.json()).then(itens => {
+      const lista = document.getElementById('lista');
+      lista.innerHTML = "";
+      itens.forEach(c => { lista.innerHTML += '<p>' + c.texto + '</p>'; });
+    });
+    const socket = new WebSocket('ws://chat.exemplo.com.br/sala');
+  </script>
+</body>
+</html>

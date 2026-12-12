@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Regras · CodeGuard{% endblock %}
+{% block content %}
+<h1>Catálogo de regras</h1>
+<p class="lead">Cada regra é um padrão simples e explicável. Para suprimir um falso positivo, adicione
+  <code>codeguard: ignore[ID]</code> em comentário na mesma linha.</p>
+{% for r in rules %}
+<div class="card finding {{ r.severity }}">
+  <div class="fhead"><span class="sev {{ r.severity }}">{{ r.severity_label }}</span><h3>{{ r.id }} · {{ r.title }}</h3></div>
+  <div class="meta">{{ r.owasp_label }} · {{ r.cwe }} · linguagens: {{ (r.languages|sort|join(', ')) if r.languages else 'todas' }}
+    · {{ 'checagem contextual' if r.check else 'expressão regular' }}</div>
+  <p>{{ r.description }}</p>
+  <details><summary>Exemplos e correção</summary>
+    <p><strong>Detecta:</strong></p><pre>{% for e in r.examples_bad %}<span class="ln">{{ e }}</span>{% endfor %}</pre>
+    <p><strong>Não detecta (seguro):</strong></p><pre>{% for e in r.examples_good %}<span class="ln">{{ e }}</span>{% endfor %}</pre>
+    <div class="fix"><strong>Recomendação:</strong> {{ r.recommendation }}<pre>{{ r.fix_example }}</pre></div>
+  </details>
+  <div class="tags">{% for d in r.disciplines %}<span class="tag">{{ disciplines[d] }}</span>{% endfor %}</div>
+</div>
+{% endfor %}
+{% endblock %}
